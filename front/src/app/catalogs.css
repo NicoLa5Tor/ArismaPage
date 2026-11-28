@@ -1,0 +1,166 @@
+@layer components {
+  /* ---------- the catalogs page ---------- */
+
+  .catalogs-grid { @apply mx-auto grid w-full max-w-6xl gap-4 px-4 pb-16 sm:grid-cols-2 sm:gap-8 sm:px-8 lg:grid-cols-3; }
+  .catalog-card { @apply flex flex-col gap-4 rounded-3xl border border-stone-200 bg-white p-4 no-underline transition-colors duration-300 hover:bg-stone-50 active:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2; color: var(--ink); outline-color: var(--brand-pink-strong); }
+  .catalog-card-cover { @apply relative block overflow-hidden rounded-2xl bg-stone-100; }
+  .catalog-card-cover img { @apply block h-auto w-full transition-transform duration-500; transition-timing-function: var(--ease-out); }
+  .catalog-card:hover .catalog-card-cover img { transform: scale(1.03) rotate(-1deg); }
+  .catalog-card h2 { @apply text-lg font-semibold; text-wrap: balance; }
+  .catalog-card p { @apply text-sm text-neutral-600; text-wrap: pretty; }
+  .catalog-card-meta { @apply mt-auto flex items-center justify-between gap-2 text-sm font-semibold; }
+  .catalog-card-meta span:last-child { @apply flex items-center gap-2; color: var(--brand-pink-strong); }
+
+  .catalogs-section { @apply mx-auto w-full max-w-6xl px-4 pt-8 pb-16 sm:px-8; }
+  .catalogs-section h2 { @apply text-lg font-semibold; color: var(--ink); text-wrap: balance; }
+
+  .catalogs-faq { @apply mt-4 grid items-start gap-2 lg:grid-cols-2; } /* an open question does not stretch the one beside it */
+  .catalogs-quote { @apply mt-8 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between; }
+  .catalogs-quote p { @apply text-sm text-neutral-600; text-wrap: pretty; }
+  .catalogs-quote .button-primary { @apply px-6 py-3 text-sm; }
+  .catalogs-empty-title { @apply mx-auto w-full max-w-6xl px-4 pt-12 text-2xl font-semibold sm:px-8; color: var(--ink); }
+  .catalogs-faq details { @apply rounded-2xl border border-stone-200 bg-white; }
+  .catalogs-faq summary { @apply flex min-h-12 cursor-pointer items-center justify-between gap-4 rounded-2xl px-4 py-4 text-base font-semibold focus-visible:outline-2; list-style: none; outline-color: var(--brand-pink-strong); }
+  .catalogs-faq summary::-webkit-details-marker { display: none; }
+  .catalogs-faq .faq-caret { @apply shrink-0 text-neutral-500 transition-transform duration-300; transition-timing-function: var(--ease-out); }
+  .catalogs-faq details[open] .faq-caret { transform: rotate(180deg); }
+  .catalogs-faq summary:hover { @apply bg-stone-50; }
+  .catalogs-faq details p { @apply px-4 pb-4 text-sm text-neutral-600; text-wrap: pretty; }
+
+  .catalogs-empty { @apply mx-auto w-full max-w-6xl px-4 pb-16 text-neutral-600 sm:px-8; }
+
+  /* ---------- the reader ---------- */
+  .reader { @apply fixed inset-0 z-40 flex flex-col bg-stone-100; }
+  .reader-top { @apply relative z-30 flex h-14 shrink-0 items-center gap-2 bg-white px-2 shadow-sm sm:gap-4 sm:px-4; }
+  .reader-back { @apply inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-3 text-sm font-semibold no-underline transition-colors duration-300 hover:bg-stone-100 active:bg-stone-200 focus-visible:outline-2 focus-visible:outline-offset-2; color: var(--ink); outline-color: var(--brand-pink-strong); }
+  .reader-back > span { @apply hidden lg:inline; }
+  .catalog .reader-top .reader-title { @apply hidden min-w-0 flex-1 truncate text-sm font-semibold whitespace-nowrap xl:block; white-space: nowrap; text-wrap: nowrap; }
+
+  .catalog-search { @apply relative flex min-w-0 flex-1 items-center lg:w-64 lg:flex-none xl:w-72; }
+  .catalog-search input { @apply h-11 w-full min-w-0 rounded-full bg-stone-100 pr-10 pl-10 text-sm focus-visible:outline-2; color: var(--ink); outline-color: var(--brand-pink-strong); }
+  .catalog-search-icon { @apply pointer-events-none absolute left-4 text-neutral-500; }
+  .catalog-search-clear { @apply absolute right-2 inline-flex size-8 items-center justify-center rounded-full text-neutral-500 transition-colors duration-300 hover:bg-stone-200 focus-visible:outline-2; outline-color: var(--brand-pink-strong); }
+  .catalog-search-results { @apply absolute top-full left-0 z-40 mt-2 max-h-96 w-80 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-2xl bg-white p-2 shadow-xl md:w-96; overscroll-behavior: contain; }
+  .catalog-search-results button { @apply flex w-full flex-col gap-1 rounded-xl px-3 py-2 text-left text-sm transition-colors duration-300 hover:bg-stone-100 focus-visible:outline-2; outline-color: var(--brand-pink-strong); }
+  .catalog-search-results strong { @apply text-xs font-semibold; color: var(--brand-pink-strong); }
+  .catalog-search-results button span { @apply line-clamp-2 text-neutral-600; }
+  .catalog-search-note { @apply px-3 py-2 text-sm text-neutral-500; }
+
+  .reader-bar { @apply flex shrink-0 items-center gap-1; }
+  .reader-count { @apply hidden px-2 text-xs font-semibold text-neutral-500 tabular-nums sm:block; }
+  .reader-bar button, .reader-bar .reader-download { @apply inline-flex min-h-11 items-center gap-2 rounded-2xl px-3 text-sm font-semibold no-underline transition-colors duration-300 hover:bg-stone-100 active:bg-stone-200 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-40; color: var(--ink); outline-color: var(--brand-pink-strong); }
+  .reader-bar button[aria-pressed="true"] { @apply bg-stone-200; }
+  .reader-bar button > span, .reader-bar .reader-download > span { @apply hidden 2xl:inline; }
+  .reader-extras { @apply hidden items-center gap-1 lg:flex; }
+  .reader-more { @apply relative lg:hidden; }
+  .reader-quote .button-primary { @apply px-4 py-2 text-sm; }
+  .reader-more-panel { @apply absolute top-full right-0 z-40 mt-2 flex w-64 max-w-[calc(100vw-1rem)] flex-col gap-1 rounded-2xl bg-white p-2 shadow-xl; }
+  .reader-more-panel button, .reader-more-panel .reader-download { @apply w-full justify-start; }
+  .reader-more-panel button > span, .reader-more-panel .reader-download > span { @apply inline; }
+  .reader-more-panel .reader-quote { @apply mt-1 flex; }
+  .reader-more-panel .reader-quote .button-primary { @apply w-full justify-center; }
+  @media (pointer: coarse) { .reader-lens-toggle { display: none; } }
+
+  .reader-area { @apply relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-stone-200 p-2; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+
+
+  /* ---------- reading mode: the pages one under another, as a web page ---------- */
+  .reader-area[data-mode="read"] { @apply block p-0; touch-action: auto; user-select: auto; -webkit-user-select: auto; }
+  .read-scroll { @apply absolute inset-0 overflow-auto; overscroll-behavior: contain; scroll-padding-top: 1rem; outline: none; }
+  .read-column { @apply flex w-max min-w-full flex-col items-center gap-4 px-2 py-4; }
+  .read-page { @apply relative shrink-0 overflow-hidden rounded-sm bg-white; scroll-margin-top: 1rem; box-shadow: 0 0.125rem 1rem rgb(0 0 0 / 0.14); }
+  .read-page-image, .read-page-bg { @apply absolute inset-0 block h-full w-full; pointer-events: none; }
+  .read-page-bg { opacity: 0; transition: opacity 250ms var(--ease-out); }
+  .read-page-bg[data-ready] { opacity: 1; }
+
+
+  /* ---------- the book that turns as you scroll ---------- */
+  .reader-area[data-mode="book"] { @apply p-0; touch-action: auto; user-select: none; -webkit-user-select: none; }
+  .sb-stage { @apply pointer-events-none absolute inset-0 overflow-hidden; perspective: 2600px; }
+  .sb-book { @apply absolute; transform-style: preserve-3d; }
+  .sb-leaf { @apply absolute inset-0; transform-origin: 0 50%; transform-style: preserve-3d; will-change: transform; }
+  .sb-face { @apply absolute inset-0 overflow-hidden bg-white; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 0 0.125rem rgb(0 0 0 / 0.25); }
+  .sb-face.is-front { border-radius: 0 0.25rem 0.25rem 0; }
+  .sb-face.is-back { transform: rotateY(180deg); border-radius: 0.25rem 0 0 0.25rem; }
+  .sb-shade { @apply pointer-events-none absolute inset-0 bg-black opacity-0; }
+  .sb-scroll { @apply absolute inset-0 z-10 overflow-y-auto; overscroll-behavior: contain; scrollbar-width: thin; outline: none; }
+
+
+  /* ---------- the lens: a round magnifier that follows the mouse ---------- */
+  .lens { @apply pointer-events-none fixed top-0 left-0 z-50 overflow-hidden rounded-full bg-white; box-shadow: 0 0 0 0.25rem rgb(255 255 255), 0 0 0 0.3125rem rgb(0 0 0 / 0.2), 0 1rem 2rem rgb(0 0 0 / 0.3); will-change: transform; }
+  .lens-page { @apply relative; transform-origin: 0 0; will-change: transform; }
+  .lens-page * { pointer-events: none !important; }
+  .sb-scroll[data-lens], .read-scroll[data-lens] { cursor: none; }
+  .catalog-toast-text { @apply grid flex-1 gap-1 text-sm; }
+  .catalog-toast-text span { @apply text-stone-500; text-wrap: pretty; }
+
+  /* the store's logo on the red side band of a page: a white capsule with the logo turned upright */
+  .page-logo { @apply pointer-events-none absolute rounded-full bg-white; container-type: size; }
+  .page-logo-turn { @apply absolute top-1/2 left-1/2 flex items-center justify-center; width: 84cqh; height: 76cqw; transform: translate(-50%, -50%) rotate(-90deg); }
+  .page-logo-turn .arisma-logo { visibility: visible; width: auto; height: 100%; max-width: 100%; }
+
+  /* zoom: the floating buttons, bottom right, and the enlarged book that can be dragged */
+  .reader-zoom { @apply absolute right-4 bottom-4 z-30 flex items-center gap-1 rounded-2xl bg-white p-1 shadow-lg; }
+  .reader-zoom button[aria-pressed="true"] { @apply bg-stone-200; }
+  .reader-zoom button { @apply inline-flex size-11 items-center justify-center rounded-xl transition-colors duration-300 hover:bg-stone-100 active:bg-stone-200 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-40; color: var(--ink); outline-color: var(--brand-pink-strong); }
+  .reader-zoom output { @apply w-14 text-center text-sm font-semibold text-neutral-600 tabular-nums; }
+
+  /* the text of the page as HTML: invisible over the book (it is the image that shows), it can be found, selected and highlighted */
+  .text-layer { @apply pointer-events-none absolute inset-0 overflow-hidden; container-type: inline-size; }
+  .text-layer > span { @apply absolute whitespace-pre; line-height: 1.15; transform-origin: 0 0; }
+  .text-layer:not([data-visible]) > span { color: transparent !important; }
+  .text-layer[data-selectable] { @apply pointer-events-auto cursor-text; user-select: text; -webkit-user-select: text; }
+  .text-layer mark { color: inherit; background: rgb(255 208 0 / 0.55); border-radius: 2px; }
+  .text-layer ::selection { background: rgb(255 24 80 / 0.3); }
+
+  .reader-arrow { @apply absolute top-1/2 z-30 hidden size-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-neutral-900 transition-colors duration-300 hover:bg-white active:bg-stone-200 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-0 sm:flex; outline-color: var(--brand-pink-strong); }
+  .reader-arrow.is-prev { @apply left-4; }
+  .reader-arrow.is-next { @apply right-4; }
+
+  .reader-pages { @apply absolute inset-x-0 bottom-0 z-30 flex flex-col gap-2 rounded-t-3xl bg-white p-2 shadow-xl; }
+  .reader-jump { @apply flex items-center gap-2 px-2 text-sm text-neutral-600; }
+  .reader-jump input { @apply h-11 w-20 rounded-2xl bg-stone-100 px-2 text-center text-base font-semibold focus-visible:outline-2; color: var(--ink); outline-color: var(--brand-pink-strong); }
+  .reader-thumbs { @apply flex gap-2 overflow-x-auto; overscroll-behavior: contain; }
+  .reader-thumbs button { @apply relative flex min-h-11 flex-col items-center gap-1 rounded-2xl p-1 text-xs font-semibold text-neutral-600 transition-colors duration-300 hover:bg-stone-100 focus-visible:outline-2; outline-color: var(--brand-pink-strong); }
+  .reader-thumbs button[aria-current="page"] { @apply bg-stone-200 text-neutral-900; }
+  .reader-thumbs img { @apply block h-auto w-16 rounded-lg bg-stone-100; }
+
+
+
+  /* ---------- the shelf ---------- */
+  .shelf { @apply relative mx-auto flex w-full max-w-7xl flex-col justify-center px-4 pt-4 pb-8 sm:px-8; min-height: calc(100dvh - 4.25rem); overflow-x: clip; }
+  .shelf-head { @apply sr-only; } /* the page title stays for screen readers and search engines, the books speak for themselves */
+  .shelf-head h1 { @apply text-xl font-semibold sm:text-2xl; color: var(--ink); text-wrap: balance; }
+  .shelf-head p { @apply text-sm text-neutral-500; text-wrap: pretty; }
+  .shelf-ghost { @apply pointer-events-none absolute inset-x-0 top-14 z-0 text-center font-bold tracking-tight uppercase select-none; font-size: clamp(4rem, 15vw, 12rem); line-height: 1; color: rgb(0 0 0 / 0.05); text-wrap: balance; }
+  .shelf-scroll { @apply relative z-10 mt-4 pt-20 sm:mt-6 sm:pt-24; }
+  .shelf-scroll::-webkit-scrollbar { display: none; }
+  .shelf-books { @apply relative z-10 mx-auto grid w-full max-w-3xl grid-cols-3 gap-y-10 sm:gap-y-12 lg:flex lg:max-w-none; }
+  .shelf-books > li { @apply relative flex items-end justify-center px-2 pb-4 sm:px-6 lg:flex-1 lg:px-2; }
+  .shelf-books > li::after { content: ""; @apply absolute -inset-x-px bottom-0 z-20 h-4 bg-stone-300; box-shadow: 0 0.75rem 1rem -0.5rem rgb(0 0 0 / 0.22), 0 2rem 2.5rem -1.25rem rgb(0 0 0 / 0.18); }
+  .shelf-book { @apply relative block w-full max-w-28 cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:outline-offset-8 sm:max-w-36; outline-color: var(--brand-pink-strong); }
+  .shelf-book-back { @apply absolute rounded-r-md bg-neutral-900; inset: 2% 2% 2% 2%; box-shadow: 0.125rem 0.125rem 0.5rem rgb(0 0 0 / 0.25); }
+  .shelf-book-inside { @apply absolute; inset: 3% 5% 3% 5%; }
+  .shelf-book-page { @apply absolute top-0 right-0 block h-full rounded-r-md border border-black/20 bg-white; width: 98%; box-shadow: 0 1px 3px rgb(0 0 0 / 0.15); }
+  .shelf-book-cover { @apply relative block h-full overflow-hidden rounded-l-sm rounded-r-md; transform-origin: left center; box-shadow: 0.75rem -0.25rem 1.25rem rgb(0 0 0 / 0.2), 1.25rem 0 1.75rem rgb(0 0 0 / 0.12); }
+  .shelf-book-cover img { @apply block h-full w-full object-cover; }
+  .shelf-book-cover::after { content: ""; @apply absolute inset-y-0 left-3 w-0.5 bg-black/10; }
+  .shelf-book-contact { @apply absolute -bottom-0.5 left-1/2 z-30 h-2 w-4/5 -translate-x-1/2 rounded-full bg-black/25 opacity-50 blur-sm; }
+
+  .shelf-info { @apply relative z-10 mt-8 flex flex-col items-start gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-8; }
+  .shelf-info-text { @apply min-w-0 max-w-3xl; }
+  .shelf-info h2 { @apply text-xl font-semibold sm:text-2xl; color: var(--ink); text-wrap: balance; }
+  .shelf-meta { @apply font-semibold text-neutral-500; }
+  .shelf-info-text p { @apply mt-1 text-sm text-neutral-700 sm:text-base; text-wrap: pretty; }
+  .shelf-info .button-primary { @apply shrink-0; }
+
+  /* the cover flying from the shelf to the reader, over a curtain */
+  .catalog-flight-curtain { @apply fixed inset-0 z-[60] bg-stone-200 opacity-0; }
+  .catalog-flight-cover { @apply pointer-events-none fixed z-[61] block overflow-hidden rounded-r-md; box-shadow: 0 1rem 3rem rgb(0 0 0 / 0.3); }
+  .catalog-flight-cover img { @apply block h-full w-full object-cover; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .catalog-card-cover img, .read-page-bg { transition: none; }
+    .catalog-card:hover .catalog-card-cover img { transform: none; }
+  }
+}

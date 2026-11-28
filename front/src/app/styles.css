@@ -9,6 +9,7 @@
 @import "./tienda.css";
 @import "./search.css";
 @import "./legal.css";
+@import "./catalogs.css";
 
 /* "desk": pantalla ancha con mouse. Es la misma condición que usan las escenas de GSAP (home/scene.ts), así CSS y JS
    coinciden en una tablet táctil horizontal, que es ancha pero no tiene hover. */

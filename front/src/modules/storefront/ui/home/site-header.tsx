@@ -30,6 +30,7 @@ export function SiteHeader() {
       <Link href="/" className="brand" aria-label="Arisma, inicio"><img {...optimized("/brand/logo-arisma-2023.jpg", { sizes: "120px", width: 120 })} alt="Arisma" width={120} height={48} /></Link>
       <nav aria-label="Principal">
         <Link href="/productos" className="header-link">Productos</Link>
+        <Link href="/catalogos" className="header-link">Catálogos</Link>
         <Link href="/buscar" className="header-link">Pregúntale a Arisma</Link>
         <a href="#contacto" className="header-link">Contacto</a>
         <SearchLauncher className="header-search" onOpenChange={setSearching} />

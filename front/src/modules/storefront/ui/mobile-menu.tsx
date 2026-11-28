@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useEffect, useId, useRef, useState } from "react"
 import { usePathname } from "next/navigation"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
-import { CaretDown, ChatsCircle, House, List, Package, Sparkle, WhatsappLogo } from "@phosphor-icons/react"
+import { BookOpenText, CaretDown, ChatsCircle, House, List, Package, Sparkle, WhatsappLogo } from "@phosphor-icons/react"
 import { useWhatsapp } from "../../shared/ui/store-profile"
 import { useAskLabel } from "./store-brand"
 
@@ -44,6 +44,7 @@ export function MobileMenu({ contactHref = "/#contacto" }: { contactHref?: strin
   const links = [
     { href: "/", label: "Inicio", icon: House },
     { href: "/productos", label: "Productos", icon: Package },
+    { href: "/catalogos", label: "Catálogos", icon: BookOpenText },
     { href: "/buscar", label: askLabel, icon: Sparkle },
   ]
 

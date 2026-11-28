@@ -31,25 +31,26 @@ export function StoreFooter() {
             <li><a href={store.youtube} target="_blank" rel="noopener noreferrer" aria-label={`${profile.name} en YouTube`}><YoutubeLogo size={24} aria-hidden="true" /></a></li>
           </ul>
         </div>
-        {(profile.pickupLine || profile.hours.length > 0) && <div>
+        {(profile.pickupLine || profile.hours.length > 0) && <div className="site-footer-shop">
           <h2>Tienda</h2>
           <ul>
             {profile.pickupLine && <li><MapPin size={18} aria-hidden="true" /> <span>{profile.pickupLine}</span></li>}
             {profile.hours.length > 0 && <li><Clock size={18} aria-hidden="true" /> <span>{profile.hours.map((h, i) => <span key={h}>{i > 0 && <br />}{h}</span>)}</span></li>}
           </ul>
         </div>}
-        <div>
+        {(profile.phone || profile.whatsapp || profile.email) && <div className="site-footer-contact">
           <h2>Contacto</h2>
           <ul>
             {profile.phone && <li><Phone size={18} aria-hidden="true" /> <a href={`tel:${profile.phone.replace(/[^\d+]/g, "")}`}>{profile.phone}</a></li>}
             {profile.whatsapp && <li><WhatsappLogo size={18} aria-hidden="true" /> <a href={whatsappUrl("Hola, quiero información sobre sus productos")} target="_blank" rel="noopener noreferrer">{profile.whatsappLabel}</a></li>}
             {profile.email && <li><EnvelopeSimple size={18} aria-hidden="true" /> <a href={`mailto:${profile.email}`}>{profile.email}</a></li>}
           </ul>
-        </div>
+        </div>}
         <nav aria-label="Enlaces del sitio">
           <h2>Explora</h2>
           <ul>
             <li><Link href="/productos">Productos</Link></li>
+            <li><Link href="/catalogos">Catálogos</Link></li>
             <li><Link href="/buscar">Pregúntale a {profile.name}</Link></li>
             {legal.map((l) => <li key={l.kind}>{l.href.startsWith("/") ? <Link href={l.href}>{LEGAL_LABELS[l.kind]}</Link> : <a href={l.href} target="_blank" rel="noopener noreferrer">{LEGAL_LABELS[l.kind]}</a>}</li>)}
           </ul>

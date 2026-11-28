@@ -259,8 +259,11 @@
   .wordmark { @apply flex justify-center overflow-hidden font-bold tracking-tighter text-white select-none; font-size: min(25vw, 20rem); line-height: 1.1; margin-bottom: -0.3em; }
   .wordmark span { @apply inline-block; }
 
-  .site-footer { @apply flex flex-col gap-12 py-16 text-neutral-300; background: var(--ink); }
-  .site-footer-grid { @apply grid gap-12 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8; }
+  .site-footer { @apply flex flex-col gap-8 py-12 text-neutral-300 sm:gap-12 sm:py-16; background: var(--ink); }
+  .site-footer-grid { @apply grid grid-cols-2 gap-x-6 gap-y-8 sm:gap-x-8 sm:gap-y-10 lg:grid-cols-4 lg:gap-8; }
+  .site-footer-brand, .site-footer-shop { @apply col-span-2 sm:col-span-1; }
+  .site-footer-grid > * { @apply min-w-0; }
+  .site-footer a { overflow-wrap: anywhere; }
   .site-footer h2 { @apply mb-4 text-sm font-semibold tracking-widest text-white uppercase; }
   .site-footer ul { @apply flex flex-col gap-0 text-sm lg:gap-2; }
   .site-footer li { @apply flex items-start gap-2; }
@@ -274,8 +277,9 @@
   .site-footer-brand img { @apply h-12 w-auto rounded-lg; }
   .site-footer-brand p { @apply max-w-xs text-sm; }
   .site-footer ul.site-footer-social { @apply flex-row gap-2; }
-  .site-footer-social a { @apply grid size-12 place-items-center rounded-full border border-white/20 transition-colors duration-300 hover:bg-white/10; }
-  .site-footer-legal { @apply flex-row flex-wrap items-center justify-between gap-4 text-sm text-neutral-400; }
+  /* more specific than `.site-footer li > a`, which turns links into left-aligned rows on touch screens and phones */
+  .site-footer ul.site-footer-social li > a { @apply grid size-12 shrink-0 place-items-center rounded-full border border-white/20 p-0 transition-colors duration-300 hover:bg-white/10 hover:no-underline; }
+  .site-footer-legal { @apply flex flex-col items-start gap-3 text-sm text-neutral-400 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4; }
   .site-footer-legal p { @apply font-semibold text-neutral-200; }
   .site-footer-legal ul { @apply flex-row flex-wrap gap-x-4; }
 
