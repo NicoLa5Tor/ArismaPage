@@ -11,7 +11,7 @@ import { type CatalogText, termsOf } from "../domain/text"
 import { CatalogSearch } from "./catalog-search"
 import { landFlight } from "./flight"
 import { createLensStore, type LensHit, Magnifier } from "./magnifier"
-import { savedMode, savedStep, saveMode, saveStep } from "./reader-mode"
+import { bookFits, savedMode, savedStep, saveMode, saveStep } from "./reader-mode"
 import { QuoteCta } from "./quote-cta"
 import { ReadingView } from "./reading-view"
 import { ScrollBook } from "./scroll-book"
@@ -46,7 +46,10 @@ export function BookReader({ catalog, initialPage, source }: { catalog: Catalog;
   const root = useRef<HTMLElement>(null)
   const [lensStore] = useState(createLensStore)
   const [page, setPage] = useState(initialPage)
-  const [mode, setModeState] = useState<ReaderMode>("book")
+  const [chosen, setModeState] = useState<ReaderMode>("book")
+  // on a phone the book does not fit: the pages are read one under another, and there is nothing to switch
+  const bookOk = area.width === 0 || bookFits(area.width)
+  const mode: ReaderMode = bookOk ? chosen : "read"
   const [zoomStep, setZoomStep] = useState(0)
   const [target, setTarget] = useState<{ page: number; at: number } | null>(null)
   const [spread, setSpread] = useState<Spread>({ left: null, right: initialPage })
@@ -173,9 +176,11 @@ export function BookReader({ catalog, initialPage, source }: { catalog: Catalog;
         <div className="reader-bar" role="toolbar" aria-label="Herramientas del lector">
           <span className="reader-count" aria-hidden="true">{page} / {catalog.pages}</span>
           <button type="button" onClick={() => setThumbs((value) => !value)} aria-pressed={thumbs} aria-label="Miniaturas y número de página"><GridFour size={20} weight="bold" aria-hidden="true" /><span>Páginas</span></button>
-          <button type="button" onClick={() => setMode(mode === "read" ? "book" : "read")} aria-label={mode === "read" ? "Ver como libro que se hojea al desplazar" : "Ver como lectura continua"}>
-            {mode === "read" ? <BookOpenText size={20} weight="bold" aria-hidden="true" /> : <Article size={20} weight="bold" aria-hidden="true" />}<span>{mode === "read" ? "Libro" : "Lectura"}</span>
-          </button>
+          {bookOk && (
+            <button type="button" onClick={() => setMode(mode === "read" ? "book" : "read")} aria-label={mode === "read" ? "Ver como libro que se hojea al desplazar" : "Ver como lectura continua"}>
+              {mode === "read" ? <BookOpenText size={20} weight="bold" aria-hidden="true" /> : <Article size={20} weight="bold" aria-hidden="true" />}<span>{mode === "read" ? "Libro" : "Lectura"}</span>
+            </button>
+          )}
           <div className="reader-extras">{extras}</div>
           <div className="reader-more">
             <button type="button" onClick={() => setMore((value) => !value)} aria-expanded={more} aria-haspopup="true" aria-label="Más opciones"><DotsThreeVertical size={20} weight="bold" aria-hidden="true" /></button>

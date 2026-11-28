@@ -71,6 +71,8 @@
   .read-page { @apply relative shrink-0 overflow-hidden rounded-sm bg-white; scroll-margin-top: 1rem; box-shadow: 0 0.125rem 1rem rgb(0 0 0 / 0.14); }
   .read-page-image, .read-page-bg { @apply absolute inset-0 block h-full w-full; pointer-events: none; }
   .read-page-bg { opacity: 0; transition: opacity 250ms var(--ease-out); }
+  .page-loading { @apply absolute inset-0 grid place-items-center p-8 text-center text-sm text-neutral-500; text-wrap: pretty; }
+  .page-loading-spin { @apply animate-spin motion-reduce:animate-none; color: var(--brand-pink-strong); }
   .read-page-bg[data-ready] { opacity: 1; }
 
 

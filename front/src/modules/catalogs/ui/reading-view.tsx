@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { CircleNotch } from "@phosphor-icons/react"
 import { type Catalog, pageSrc } from "../domain/catalog"
 import type { CatalogText } from "../domain/text"
 import type { LensHit } from "./magnifier"
@@ -31,9 +32,21 @@ type Props = {
   onReady: () => void
 }
 
+/** A page that is not there yet: a turning circle, so the visitor knows it is coming (or why it is not). */
+function PageLoading({ failed = false }: { failed?: boolean }) {
+  return (
+    <span className="page-loading" role="status">
+      {failed ? <span>No se pudo cargar esta página. Revisa tu conexión y vuelve a intentarlo.</span> : (
+        <><CircleNotch className="page-loading-spin" size={32} weight="bold" aria-hidden="true" /><span className="sr-only">Cargando la página</span></>
+      )}
+    </span>
+  )
+}
+
 /** One page of a catalog as HTML: its text-free background, with the text on top as real, selectable text. */
 export function ReadPage({ catalog, n, text, textFailed, marks, onReady, lite = false }: { catalog: Catalog; n: number; text: CatalogText | null; textFailed: boolean; marks: string[]; onReady: () => void; lite?: boolean }) {
   const [loaded, setLoaded] = useState(false)
+  const [shown, setShown] = useState<"loading" | "shown" | "failed">("loading")
   const lines = text ? text.pages[n - 1]?.lines ?? [] : null
   const logo = catalog.logos?.[String(n)]
   // light (the book on a phone): only the full page image, which already shows the text; no second image swapping in
@@ -41,8 +54,10 @@ export function ReadPage({ catalog, n, text, textFailed, marks, onReady, lite = 
   const ready = html && loaded
   return (
     <>
+      {shown !== "shown" && <PageLoading failed={shown === "failed"} />}
       {/* the full page image holds the place until the background and the text are both there (or always, if there is no text) */}
-      <img className="read-page-image" src={pageSrc(catalog, n, "read")} alt="" draggable={false} decoding="async" onLoad={() => { if (!html) onReady() }} />
+      <img className="read-page-image" src={pageSrc(catalog, n, "read")} alt="" draggable={false} decoding="async"
+        onLoad={() => { setShown("shown"); if (!html) onReady() }} onError={() => setShown("failed")} />
       {html && <img className="read-page-bg" data-ready={ready || undefined} src={pageSrc(catalog, n, "bg")} alt="" draggable={false} decoding="async" onLoad={() => { setLoaded(true); onReady() }} />}
       {ready && lines && <TextLayer lines={lines} marks={marks} visible selectable />}
       {/* light pages still show what the search found, as marks over the invisible text */}
@@ -131,7 +146,7 @@ export function ReadingView({ catalog, text, textFailed, marks, width, initialPa
         {Array.from({ length: catalog.pages }, (_, at) => at + 1).map((n) => (
           <article key={n} ref={(node) => { pages.current[n - 1] = node }} data-n={n} className="read-page" aria-label={`Página ${n} de ${catalog.pages}`}
             style={{ width, aspectRatio: `1 / ${catalog.ratio}` }}>
-            {drawn.has(n) && <ReadPage catalog={catalog} n={n} text={text} textFailed={textFailed} marks={marks} onReady={said} />}
+            {drawn.has(n) ? <ReadPage catalog={catalog} n={n} text={text} textFailed={textFailed} marks={marks} onReady={said} /> : <PageLoading />}
           </article>
         ))}
       </div>

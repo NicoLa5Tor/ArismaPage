@@ -1,10 +1,14 @@
-import type { ReaderMode } from "../domain/layout"
+import { OPEN_FROM, type ReaderMode } from "../domain/layout"
 
 const MODE = "arisma.catalogs.mode"
 const STEP = "arisma.catalogs.step"
 
+/** A phone has no room for the book (one page at a time): it only reads, the pages one under another. */
+export const bookFits = (width: number) => width >= OPEN_FROM
+
 /** What the visitor chose last time. The browser may refuse storage (private window), so every access is guarded. */
 export function savedMode(): ReaderMode {
+  if (!bookFits(window.innerWidth)) return "read"
   try { return window.localStorage.getItem(MODE) === "read" ? "read" : "book" } catch { return "book" }
 }
 export function saveMode(mode: ReaderMode) {
