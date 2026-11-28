@@ -14,3 +14,13 @@ export const departments: { code: string; name: string }[] = [
 
 /** "Antioquia" for "CO-ANT"; the code itself when it is not one of them (older orders). */
 export const departmentName = (code: string | null | undefined) => departments.find((d) => d.code === code)?.name ?? code ?? ""
+
+/** The natural regions, to find and set departments in groups (the panel's delivery prices). */
+export const regions: { id: string; name: string; codes: string[] }[] = [
+  { id: "andina", name: "Andina", codes: ["CO-DC", "CO-ANT", "CO-BOY", "CO-CAL", "CO-CUN", "CO-HUI", "CO-NSA", "CO-QUI", "CO-RIS", "CO-SAN", "CO-TOL"] },
+  { id: "caribe", name: "Caribe", codes: ["CO-ATL", "CO-BOL", "CO-CES", "CO-COR", "CO-LAG", "CO-MAG", "CO-SUC"] },
+  { id: "pacifica", name: "Pacífica", codes: ["CO-CHO", "CO-VAC", "CO-CAU", "CO-NAR"] },
+  { id: "orinoquia", name: "Orinoquía", codes: ["CO-ARA", "CO-CAS", "CO-MET", "CO-VID"] },
+  { id: "amazonia", name: "Amazonía", codes: ["CO-AMA", "CO-CAQ", "CO-GUA", "CO-GUV", "CO-PUT", "CO-VAU"] },
+  { id: "insular", name: "Insular", codes: ["CO-SAP"] },
+]

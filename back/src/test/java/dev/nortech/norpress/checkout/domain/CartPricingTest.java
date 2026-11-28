@@ -16,7 +16,7 @@ class CartPricingTest {
     static BigDecimal n(String v) { return new BigDecimal(v); }
 
     @Test void pricesWithTaxAndKeepsTheTaxExclusiveSplit() {
-        var cart = CartPricing.price(List.of(new Requested(A, 2)), Map.of(A, item(A, "27000", "19", 99, true)), MINIMUM).withShipping(Delivery.LOCAL, n("11046"));
+        var cart = CartPricing.price(List.of(new Requested(A, 2)), Map.of(A, item(A, "27000", "19", 99, true)), MINIMUM).withShipping(Delivery.HOME, n("11046"));
         var line = cart.lines().get(0);
         assertEquals(n("32130"), line.unitPrice());
         assertEquals(n("64260"), line.total());

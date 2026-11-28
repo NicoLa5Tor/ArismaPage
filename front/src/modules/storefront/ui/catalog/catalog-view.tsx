@@ -15,7 +15,7 @@ import { CategoryTabs } from "./category-tabs"
 import { FiltersSheet } from "./filters-sheet"
 import { ProductCard, ProductCardSkeleton } from "./product-card"
 import { useStoreProfile, useWhatsapp } from "../../../shared/ui/store-profile"
-import { localArea } from "../../../shared/domain/store-profile"
+import { shippingRange } from "../../../shared/domain/shipping"
 import { StoreBar } from "../store-bar"
 
 const cleared = { q: "", category: "", offers: false, priced: false, sort: "destacados" as const, exact: false }
@@ -159,8 +159,8 @@ export function CatalogView({ categories, page, filters, catalogTotal, failed }:
 
       <section className="trust-strip" aria-label={`Por qué comprar en ${profile.shortName}`}>
         <Trust icon={WhatsappLogo} title="Cotización por WhatsApp" text="Te respondemos con precio, disponibilidad y tiempos de entrega." />
-        {profile.shipping.freeFromLocal != null
-          ? <Trust icon={Truck} title={`Envío gratis en ${localArea(profile)}`} text={`En compras desde ${formatCop(profile.shipping.freeFromLocal)}. Enviamos a toda Colombia.`} />
+        {shippingRange(profile.shipping).freeFrom != null
+          ? <Trust icon={Truck} title={`Envío gratis desde ${formatCop(shippingRange(profile.shipping).freeFrom!)}`} text="Según tu departamento; lo ves en el carrito antes de pagar." />
           : <Trust icon={Truck} title="Envíos a toda Colombia" text="Te despachamos con transportadora y te damos el número de guía." />}
         <Trust icon={ChalkboardTeacher} title="Colegios y ludotecas" text="Armamos dotaciones completas y te asesoramos por edad y área." />
         <Trust icon={Receipt} title="Precios con IVA incluido" text={`El precio que ves es el que pagas.${profile.shipping.minimumOrder > 0 ? ` Compra mínima de ${formatCop(profile.shipping.minimumOrder)}.` : ""}`} />

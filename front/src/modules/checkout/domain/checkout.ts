@@ -1,8 +1,9 @@
 // Checkout: the cart as the store prices it, who buys, how it is delivered and how it is paid.
 
 import type { TrackingEvent, TrackingStage } from "../../shared/domain/carriers"
-import { isLocal, type StoreProfile } from "../../shared/domain/store-profile"
-export type Delivery = "local" | "national" | "pickup"
+import type { ShippingQuote, ShippingRules } from "../../shared/domain/shipping"
+/** home goes to an address, whose department sets the price; pickup is collected at the store. */
+export type Delivery = "home" | "pickup"
 export type QuoteLine = {
   productId: string; slug: string; title: string; quantity: number; maxQuantity: number
   /** Tax-inclusive unit price and line total before the coupon; discount is what the coupon takes from the line. */
@@ -13,9 +14,12 @@ export type QuoteLine = {
 }
 /** goods is the products before the coupon and discount what the coupon takes; shipping is null until a delivery is chosen. */
 export type PricedCart = { lines: QuoteLine[]; goods: number; discount: number; coupon: string | null; tax: number; shipping: number | null; total: number; blockers: string[] }
-/** couponError says why the code given does not apply; the cart is then priced without it. */
-export type Quote = { cart: PricedCart; couponError: string | null; freeShippingCoupon: boolean }
-export type ShippingRules = { localRate: number; nationalRate: number; freeFromLocal: number | null; pickup: boolean; minimumOrder: number }
+/**
+ * couponError says why the code given does not apply; the cart is then priced without it. shipping is the delivery to
+ * the department asked for (null for pickup or before one is chosen).
+ */
+export type Quote = { cart: PricedCart; couponError: string | null; freeShippingCoupon: boolean; shipping: ShippingQuote | null }
+export type { ShippingQuote, ShippingRules }
 /** The one method the store takes payments with; test means nothing is charged for real. */
 export type PaymentMethod = { code: "wompi" | "payu" | "manual"; label: string; test: boolean }
 /** payment is null while the store has no method ready. */
@@ -74,13 +78,6 @@ export const orderImageSrc = (order: Pick<OwnedOrder, "productId" | "imageId" | 
   quoteImageSrc({ productId: order.productId ?? "", imageId: order.imageId, imageUrl: order.imageUrl, imageUploaded: Boolean(order.imageUploaded) })
 
 export { departments, departmentName, documentTypes } from "../../shared/domain/colombia"
-
-/** Which rate applies: the same rule the store uses when it places the order. */
-export function deliveryOf(buyer: Pick<Buyer, "pickup" | "city" | "state">, profile: Pick<StoreProfile, "localCity" | "localState">): Delivery | null {
-  if (buyer.pickup) return "pickup"
-  if (!buyer.state) return null
-  return isLocal(profile, buyer.city, buyer.state) ? "local" : "national"
-}
 
 export type BuyerErrors = Partial<Record<keyof Buyer, string>>
 const EMAIL = /^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]{2,}$/

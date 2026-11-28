@@ -109,6 +109,26 @@
   .order-summary-total dd { @apply text-2xl font-semibold; }
   .order-summary-tip { @apply inline-flex items-center gap-2 rounded-2xl bg-stone-100 px-4 py-3 text-sm font-medium; }
   .order-summary-tip svg { color: var(--tone-green); }
+  .shipping-notice { @apply flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm; text-wrap: pretty; }
+  .shipping-notice > svg { @apply mt-0.5 shrink-0; }
+  .shipping-notice span { @apply flex flex-col gap-1; }
+  .shipping-notice strong { @apply font-semibold; color: var(--ink); }
+  .shipping-notice small { @apply text-xs text-neutral-600; }
+  .shipping-notice[data-tone="info"] { @apply border-stone-300 bg-stone-50; }
+  .shipping-notice[data-tone="info"] > svg { color: var(--brand-pink-strong); }
+  .shipping-notice[data-tone="good"] { @apply border-emerald-200 bg-emerald-50; }
+  .shipping-notice[data-tone="good"] > svg { @apply text-emerald-700; }
+  .shipping-notice[data-tone="bad"] { @apply border-red-200 bg-red-50; }
+  .shipping-notice[data-tone="bad"] > svg { @apply text-red-700; }
+  .shipping-included { @apply flex items-start gap-2 rounded-2xl bg-stone-100 px-4 py-3 text-sm text-neutral-700; text-wrap: pretty; }
+  .shipping-included svg { @apply mt-0.5 shrink-0; color: var(--brand-pink-strong); }
+  .shipping-included strong { @apply font-semibold; color: var(--ink); }
+  .shipping-estimate > span:first-child { @apply inline-flex items-center gap-2; }
+  .order-summary-shipping dt { @apply min-w-0; text-wrap: pretty; }
+  .address-shipping { @apply shrink-0 self-start rounded-full px-2 py-1 text-xs font-semibold tabular-nums whitespace-nowrap; }
+  .address-shipping[data-tone="info"] { @apply bg-stone-100; color: var(--ink); }
+  .address-shipping[data-tone="good"] { @apply bg-emerald-50 text-emerald-800; }
+  .address-shipping[data-tone="bad"] { @apply bg-red-50 text-red-700; }
   .summary-lines { @apply flex flex-col gap-3; }
   .summary-lines li { @apply grid grid-cols-[auto_1fr_auto] items-center gap-3 text-sm; }
   .summary-lines li[data-problem="true"] { @apply opacity-60; }

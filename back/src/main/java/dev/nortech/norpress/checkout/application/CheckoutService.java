@@ -34,7 +34,8 @@ public class CheckoutService {
     public record Options(Map<String, Object> shipping, Method payment) {}
     public record Method(String code, String label, boolean test) {}
     /** A priced cart. couponError explains why the code given does not apply (the cart is then priced without it). */
-    public record Quote(CartPricing cart, String couponError, boolean freeShippingCoupon, @com.fasterxml.jackson.annotation.JsonIgnore UUID couponId) {}
+    /** shipping: what delivery to the chosen department costs and how far free delivery is; null without a department (pickup, or none chosen yet). */
+    public record Quote(CartPricing cart, String couponError, boolean freeShippingCoupon, Shipping.Quote shipping, @com.fasterxml.jackson.annotation.JsonIgnore UUID couponId) {}
     /** number and key are what the shopper keeps to follow and pay the order. */
     public record Placed(String number, String key, BigDecimal total, boolean test) {}
 
@@ -53,8 +54,11 @@ public class CheckoutService {
         return new Options(settings.shipping().toMap(), payment);
     }
 
-    /** email lets the per-customer limit of a coupon be checked; it may be null on the cart page. */
-    public Quote quote(List<CartPricing.Requested> lines, Delivery delivery, String couponCode, String email) {
+    /**
+     * email lets the per-customer limit of a coupon be checked; it may be null on the cart page. state is the department
+     * a HOME delivery goes to: without it the cart is priced without delivery (the cart page before one is chosen).
+     */
+    public Quote quote(List<CartPricing.Requested> lines, Delivery delivery, String state, String couponCode, String email) {
         var ids = lines == null ? List.<UUID>of() : lines.stream().filter(Objects::nonNull).map(CartPricing.Requested::productId).filter(Objects::nonNull).distinct().limit(CartPricing.MAX_LINES + 1L).toList();
         boolean storeSellsOnline = settings.pageSections().of(PageSections.Section.BUY) != PageSections.Visibility.HIDE;
         var items = new HashMap<UUID, CartPricing.Item>();
@@ -74,11 +78,16 @@ public class CheckoutService {
                 freeShipping = applied.freeShipping(); couponId = applied.couponId();
             } catch (IllegalArgumentException e) { couponError = e.getMessage(); }
         }
-        if (delivery != null) {
-            BigDecimal cost = delivery == Delivery.PICKUP || freeShipping ? BigDecimal.ZERO : rules.cost(Shipping.Method.valueOf(delivery.name()), cart.payableGoods());
-            cart = cart.withShipping(delivery, cost);
+        Shipping.Quote shipping = null;
+        if (delivery == Delivery.PICKUP) {
+            if (!rules.pickup()) throw new IllegalArgumentException("La recogida en tienda no está disponible");
+            cart = cart.withShipping(delivery, BigDecimal.ZERO);
+        } else if (delivery == Delivery.HOME && state != null && !state.isBlank()) {
+            shipping = rules.quote(state, cart.payableGoods());
+            // no deliveries there: the cart stays priced without delivery and the order is refused (see place)
+            if (shipping.ships()) cart = cart.withShipping(delivery, freeShipping ? BigDecimal.ZERO : shipping.cost());
         }
-        return new Quote(cart, couponError, freeShipping, couponId);
+        return new Quote(cart, couponError, freeShipping, shipping, couponId);
     }
 
     /**
@@ -96,10 +105,12 @@ public class CheckoutService {
         var gateway = settings.activeGateway().orElseThrow(() -> new Conflict("La tienda no está recibiendo pagos en este momento. Escríbenos por WhatsApp y te ayudamos a completar la compra."));
         boolean test = settings.payments().test() && gateway.code().hasEnvironments();
         var store = settings.profile();
-        var delivery = buyer.pickup() ? Delivery.PICKUP : store.isLocal(buyer.city(), buyer.state()) ? Delivery.LOCAL : Delivery.NATIONAL;
-        var quote = quote(lines, delivery, couponCode, buyer.email());
+        var delivery = buyer.pickup() ? Delivery.PICKUP : Delivery.HOME;
+        var quote = quote(lines, delivery, buyer.pickup() ? null : buyer.state(), couponCode, buyer.email());
         if (quote.couponError() != null) throw new IllegalArgumentException("Cupón: " + quote.couponError());
         var cart = quote.cart();
+        if (quote.shipping() != null && !quote.shipping().ships())
+            throw new Conflict("No hacemos envíos a " + quote.shipping().name() + ". Elige otra dirección" + (settings.shipping().pickup() ? " o recoge en la tienda." : "."));
         String problem = cart.firstProblem();
         if (problem != null) throw new Conflict(problem);
 
@@ -110,7 +121,7 @@ public class CheckoutService {
         var discount = cart.coupon() == null ? null : new OrderPlacement.NewDiscount(quote.couponId(), cart.coupon(), cart.discountNet(), cart.discount().subtract(cart.discountNet()));
         String shippingMethod = delivery == Delivery.PICKUP ? "local_pickup" : cart.shipping().signum() == 0 ? "free_shipping" : "flat_rate";
         String shippingLabel = delivery == Delivery.PICKUP ? "Recoger en tienda " + store.name() + (store.localCity().isEmpty() ? "" : ", " + store.localCity())
-            : cart.shipping().signum() == 0 ? "Envío gratuito" : delivery == Delivery.LOCAL ? (store.localCity().isEmpty() ? "Envío local" : "Envío en " + store.localCity()) : "Envío nacional";
+            : (cart.shipping().signum() == 0 ? "Envío gratis a " : "Envío a ") + quote.shipping().name();
         String orderKey = secrets.token();
         var placed = placement.place(new OrderPlacement.NewOrder(customerId, shopper.map(Shopper::accountId).orElse(null), buyer.billing(), buyer.shipping(to), buyer.note(), orderLines, discount,
             shippingMethod, shippingLabel, cart.shipping(), cart.subtotalNet(), cart.discountNet(), cart.tax(), cart.total(), gateway.code().db(), gateway.code().label, test, secrets.digest(orderKey),

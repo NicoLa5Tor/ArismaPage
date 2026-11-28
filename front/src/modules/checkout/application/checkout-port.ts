@@ -9,7 +9,8 @@ export type OrderAccess = { kind: "key"; number: string; key: string } | { kind:
 export interface CheckoutPort {
   options(): Promise<Options>
   /** email lets the store check a coupon's limit per customer. */
-  quote(lines: CartRequest, delivery: Delivery | null, coupon?: string, email?: string): Promise<Quote>
+  /** state: the department a home delivery goes to; without it the cart is priced without delivery. */
+  quote(lines: CartRequest, delivery: Delivery | null, state?: string, coupon?: string, email?: string): Promise<Quote>
   /** Needs the store session (the cookie names the buyer). */
   /** acceptsTerms: the buyer ticked the box; the store records which version of each policy they accepted. */
   /** attempt: one key per try at buying; sending the same try again returns the order it already made, never a second one. */

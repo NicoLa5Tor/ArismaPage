@@ -15,7 +15,8 @@ public record CartPricing(List<Line> lines, BigDecimal goods, BigDecimal discoun
     public static final int MAX_LINES = 40;
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
-    public enum Delivery { LOCAL, NATIONAL, PICKUP }
+    /** HOME goes to an address (its department sets the price); PICKUP is collected at the shop. */
+    public enum Delivery { HOME, PICKUP }
     public record Requested(UUID productId, int quantity) {}
     /** What the catalog says about a product right now. netPrice is the price in force, null when it has no public price. */
     public record Item(UUID productId, String slug, String title, String sku, BigDecimal netPrice, boolean onSale, BigDecimal taxPercent, int maxQuantity, boolean buyable,

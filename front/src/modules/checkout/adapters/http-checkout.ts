@@ -6,7 +6,7 @@ const own = (access: Extract<OrderAccess, { kind: "account" }>) => `/shop/orders
 
 export const httpCheckout: CheckoutPort = {
   options: () => storeRequest<Options>("/public/checkout/options"),
-  quote: (lines, delivery, coupon, email) => storeRequest<Quote>("/public/checkout/quote", storeJson("POST", { lines, delivery: delivery ?? "", coupon: coupon ?? "", email: email ?? "" })),
+  quote: (lines, delivery, state, coupon, email) => storeRequest<Quote>("/public/checkout/quote", storeJson("POST", { lines, delivery: delivery ?? "", state: state ?? "", coupon: coupon ?? "", email: email ?? "" })),
   place: (lines, order, coupon, acceptsTerms, attempt) => {
     const init = storeJson("POST", { lines, ...order, coupon: coupon ?? "", acceptsTerms })
     return storeRequest<Placed>("/public/checkout/orders", { ...init, headers: { ...(init.headers as Record<string, string>), "Idempotency-Key": attempt } })

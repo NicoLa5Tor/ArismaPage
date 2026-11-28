@@ -58,15 +58,24 @@ public final class LegalDrafts {
         return d.page();
     }
 
+    private static String joined(java.util.List<String> names) {
+        return names.size() == 1 ? names.get(0) : String.join(", ", names.subList(0, names.size() - 1)) + " ni " + names.get(names.size() - 1);
+    }
     static LegalPages.LegalPage shipping(Facts f) {
         var s = f.shipping();
         var d = new Draft("Política de envíos");
         d.p("Así entregamos los pedidos de " + who(f) + ". El costo del envío se calcula con la dirección que elijas y lo ves antes de pagar.");
         d.h("Costos");
         var costs = new ArrayList<String>();
-        String local = f.store().localCity().isEmpty() ? "nuestra zona local" : f.store().localCity();
-        costs.add("Envío en " + local + ": " + pesos(s.localRate()) + (s.freeFromLocal() == null ? "." : ". Gratis en compras desde " + pesos(s.freeFromLocal()) + "."));
-        costs.add("Envío al resto del país: " + pesos(s.nationalRate()) + ".");
+        var closed = new ArrayList<String>();
+        s.departments().forEach((code, r) -> {
+            String name = dev.nortech.norpress.shared.domain.Departments.name(code).orElse(code);
+            if (!r.ships()) closed.add(name);
+            else if (r.rate() != null) costs.add("Envío a " + name + ": " + pesos(r.rate()) + (r.freeFrom() == null ? "." : ". Gratis en compras desde " + pesos(r.freeFrom()) + "."));
+        });
+        String general = pesos(s.generalRate()) + (s.generalFreeFrom() == null ? "." : ". Gratis en compras desde " + pesos(s.generalFreeFrom()) + ".");
+        costs.add(costs.isEmpty() ? "Envío a cualquier departamento: " + general : "Envío a los demás departamentos: " + general);
+        if (!closed.isEmpty()) costs.add("Por ahora no hacemos envíos a " + joined(closed) + ".");
         if (s.pickup()) costs.add("Recoger en la tienda: sin costo" + (f.store().pickupLine().isEmpty() ? "." : ", en " + f.store().pickupLine() + "."));
         if (s.minimumOrder().signum() > 0) costs.add("La compra mínima es de " + pesos(s.minimumOrder()) + ".");
         d.list(costs.toArray(String[]::new));

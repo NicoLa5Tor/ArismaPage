@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useEffect, useState } from "react"
-import { ArrowRight, ShoppingBag, Truck, Warning } from "@phosphor-icons/react"
+import { ArrowRight, MapPin, ShoppingBag, Truck, Warning } from "@phosphor-icons/react"
 import { useCart } from "../../cart/ui/cart-context"
 import { CartLines } from "../../cart/ui/cart-lines"
 import { usePort } from "../../shared/ui/ports"
@@ -10,15 +10,16 @@ import type { CheckoutPort } from "../application/checkout-port"
 import { type Options, money } from "../domain/checkout"
 import { CouponField } from "./coupon-field"
 import { useQuote } from "./use-quote"
-import { localArea } from "../../shared/domain/store-profile"
-import { useStoreProfile } from "../../shared/ui/store-profile"
+import { ShippingNotice } from "./shipping-notice"
+import { useShippingState } from "./use-shipping-state"
+import { departments } from "../../shared/domain/colombia"
 
 /** The whole cart on its own page, checked against the store: current prices, coupon, what ran out and the minimum order. */
 export function CartView() {
   const port = usePort<CheckoutPort>("checkout")
-  const profile = useStoreProfile()
   const cart = useCart()
-  const { quote, checking, failed } = useQuote(null)
+  const [state, setState] = useShippingState()
+  const { quote, checking, failed } = useQuote(state ? "home" : null, "", state)
   const [options, setOptions] = useState<Options | null>(null)
   useEffect(() => { port.options().then(setOptions).catch(() => setOptions(null)) }, [port])
 
@@ -38,8 +39,9 @@ export function CartView() {
   const problems = priced?.lines.filter((line) => line.problem) ?? []
   const blocked = problems.length > 0 || (priced?.blockers.length ?? 0) > 0
   const payable = priced ? priced.goods - priced.discount : cart.subtotal
-  const free = options?.shipping.freeFromLocal
-  const missing = free && priced && payable < free && !quote?.freeShippingCoupon ? free - payable : 0
+  const ship = quote?.shipping ?? null
+  const missing = ship?.ships && ship.missingForFree && !quote?.freeShippingCoupon ? ship.missingForFree : 0
+  const shippingValue = quote?.freeShippingCoupon && ship?.ships ? "Gratis con tu cupón" : !ship ? "Elige tu departamento" : !ship.ships ? "Sin envío" : priced?.shipping === 0 ? "Gratis" : money(priced?.shipping ?? 0)
   return (
     <div className="cart-page-body">
       <h1>Tu carrito</h1>
@@ -61,14 +63,21 @@ export function CartView() {
           <dl>
             <div><dt>Productos</dt><dd>{money(priced?.goods ?? cart.subtotal)}</dd></div>
             {priced && priced.discount > 0 && <div className="order-summary-discount"><dt>Cupón {priced.coupon}</dt><dd>−{money(priced.discount)}</dd></div>}
-            <div><dt>Envío</dt><dd>{quote?.freeShippingCoupon ? "Gratis con tu cupón" : "Se calcula con tu dirección"}</dd></div>
-            <div className="order-summary-total"><dt>Total sin envío</dt><dd>{money(payable)}</dd></div>
+            <div><dt>{ship ? `Envío a ${ship.name}` : "Envío"}</dt><dd>{shippingValue}</dd></div>
+            <div className="order-summary-total"><dt>{ship?.ships ? "Total con envío" : "Total sin envío"}</dt><dd>{money(ship?.ships && priced ? priced.total : payable)}</dd></div>
           </dl>
+          <label className="store-field shipping-estimate"><span><MapPin size={16} weight="fill" aria-hidden="true" /> Calcula tu envío</span>
+            <select value={state} onChange={(e) => setState(e.target.value)} aria-describedby="cart-shipping-note">
+              <option value="">Elige tu departamento</option>
+              {departments.map((d) => <option key={d.code} value={d.code}>{d.name}</option>)}
+            </select>
+          </label>
+          <ShippingNotice id="cart-shipping-note" shipping={ship} amount={priced?.shipping ?? null} couponFree={Boolean(quote?.freeShippingCoupon)} pickup={options?.shipping.pickup ?? false} estimate />
           <p className="cart-note">Precios con IVA incluido.</p>
           <CouponField code={cart.coupon} applied={Boolean(priced?.coupon)} discount={priced?.discount ?? 0} error={quote?.couponError ?? null} checking={checking} onApply={cart.setCoupon} />
           {failed && !quote && <p className="store-alert" role="alert">No pudimos revisar los precios. Revisa tu conexión.</p>}
           {priced?.blockers.map((blocker) => <p key={blocker} className="store-alert" role="alert">{blocker}. Agrega algo más para continuar.</p>)}
-          {missing > 0 && <p className="order-summary-tip"><Truck size={18} weight="fill" aria-hidden="true" /> Te faltan {money(missing)} para el envío gratis en {localArea(profile)}.</p>}
+          {missing > 0 && <p className="order-summary-tip"><Truck size={18} weight="fill" aria-hidden="true" /> Te faltan {money(missing)} para el envío gratis a {ship?.name}.</p>}
           {blocked ? <span className="button-primary is-disabled" aria-disabled="true">Finalizar compra</span> : <Link href="/checkout" className="button-primary">Finalizar compra <ArrowRight size={18} weight="bold" aria-hidden="true" /></Link>}
           <Link href="/productos" className="cart-view">Seguir comprando</Link>
         </aside>

@@ -22,8 +22,8 @@ public class CheckoutResource {
     @Inject ShopperAuthService shoppers;
     @org.eclipse.microprofile.config.inject.ConfigProperty(name = "norpress.public-url", defaultValue = "http://localhost:8000") String site;
     public record LineInput(UUID productId, int quantity) {}
-    /** delivery: "local", "national", "pickup" or empty when not chosen yet. coupon and email are optional. */
-    public record QuoteInput(List<LineInput> lines, String delivery, String coupon, String email) {}
+    /** delivery: "home", "pickup" or empty when not chosen yet; state: the department a home delivery goes to. coupon and email are optional. */
+    public record QuoteInput(List<LineInput> lines, String delivery, String state, String coupon, String email) {}
     public record ContactInput(String firstName, String lastName, String phone, String documentType, String documentNumber, String company) {}
     /** An order from a signed-in buyer: a saved address (or pickup) and their contact data. */
     public record AccountOrderInput(List<LineInput> lines, ContactInput contact, boolean pickup, UUID addressId, String note, String coupon, boolean acceptsTerms) {}
@@ -36,7 +36,7 @@ public class CheckoutResource {
 
     @POST @Path("/quote") public CheckoutService.Quote quote(QuoteInput in) {
         if (in == null) throw new IllegalArgumentException("Tu carrito está vacío");
-        return checkout.quote(lines(in.lines()), delivery(in.delivery()), in.coupon(), in.email());
+        return checkout.quote(lines(in.lines()), delivery(in.delivery()), in.state(), in.coupon(), in.email());
     }
 
     /** The order and the proof of what the buyer accepted are written together: one never exists without the other. */
@@ -68,7 +68,8 @@ public class CheckoutResource {
     }
     private static CartPricing.Delivery delivery(String value) {
         if (value == null || value.isBlank()) return null;
-        if (value.trim().equalsIgnoreCase("bogota")) return CartPricing.Delivery.LOCAL; // fronts written before the local area
-        try { return CartPricing.Delivery.valueOf(value.trim().toUpperCase(Locale.ROOT)); } catch (IllegalArgumentException e) { throw new IllegalArgumentException("Forma de entrega inválida"); }
+        String v = value.trim().toLowerCase(Locale.ROOT);
+        if (v.equals("local") || v.equals("national") || v.equals("bogota")) return CartPricing.Delivery.HOME; // fronts written before rates by department
+        try { return CartPricing.Delivery.valueOf(v.toUpperCase(Locale.ROOT)); } catch (IllegalArgumentException e) { throw new IllegalArgumentException("Forma de entrega inválida"); }
     }
 }

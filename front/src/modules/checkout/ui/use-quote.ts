@@ -7,10 +7,10 @@ import type { CartRequest, CheckoutPort } from "../application/checkout-port"
 import type { Delivery, Quote } from "../domain/checkout"
 
 /**
- * The cart as the store prices it right now, asked again whenever the products, the coupon, the delivery or the
- * email change (debounced). The browser's own prices are never used for totals.
+ * The cart as the store prices it right now, asked again whenever the products, the coupon, the delivery, its
+ * department or the email change (debounced). The browser's own prices are never used for totals.
  */
-export function useQuote(delivery: Delivery | null, email = "") {
+export function useQuote(delivery: Delivery | null, email = "", state = "") {
   const port = usePort<CheckoutPort>("checkout")
   const cart = useCart()
   const [quote, setQuote] = useState<Quote | null>(null)
@@ -25,13 +25,13 @@ export function useQuote(delivery: Delivery | null, email = "") {
     let active = true
     queueMicrotask(() => setChecking(true))
     const timer = window.setTimeout(() => {
-      port.quote(lines, delivery, cart.coupon, mail)
+      port.quote(lines, delivery, delivery === "home" ? state : "", cart.coupon, mail)
         .then((found) => { if (active) { setQuote(found); setFailed(false) } })
         .catch(() => { if (active) setFailed(true) })
         .finally(() => { if (active) setChecking(false) })
     }, 250)
     return () => { active = false; window.clearTimeout(timer) }
-  }, [port, cart.ready, lines, delivery, cart.coupon, mail])
+  }, [port, cart.ready, lines, delivery, state, cart.coupon, mail])
 
   return { quote, checking, failed, lines }
 }

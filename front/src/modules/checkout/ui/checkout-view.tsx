@@ -8,7 +8,9 @@ import { useAccount } from "../../account/ui/account-context"
 import { useCart } from "../../cart/ui/cart-context"
 import { usePort } from "../../shared/ui/ports"
 import type { CheckoutPort } from "../application/checkout-port"
-import { type Options, deliveryOf, money, quoteImageSrc } from "../domain/checkout"
+import { type Options, money, quoteImageSrc } from "../domain/checkout"
+import { shippingFor } from "../../shared/domain/shipping"
+import { ShippingNotice } from "./shipping-notice"
 import { emptyProfile, profileErrors, type Profile, type ProfileErrors, type SavedAddress } from "../../account/domain/address"
 import { useAddressBookPort } from "../../account/ui/use-address-book"
 import { AddressForm } from "../../account/ui/address-form"
@@ -52,8 +54,8 @@ export function CheckoutView({ legal, cancels, whatsapp }: { legal: { label: str
   const attempt = useRef("")
 
   const address = addresses?.find((a) => a.id === chosen) ?? null
-  const delivery = deliveryOf({ pickup, city: address?.city ?? "", state: address?.state ?? "" }, profile)
-  const { quote, checking, failed, lines } = useQuote(delivery, session?.shopper.email ?? "")
+  const delivery = pickup ? "pickup" : address ? "home" : null
+  const { quote, checking, failed, lines } = useQuote(delivery, session?.shopper.email ?? "", address?.state ?? "")
   const payment = options?.payment ?? null
 
   useEffect(() => { port.options().then(setOptions).catch(() => setLoadError(true)) }, [port])
@@ -78,6 +80,16 @@ export function CheckoutView({ legal, cancels, whatsapp }: { legal: { label: str
   const priced = quote?.cart
   const cartProblem = priced ? priced.lines.find((line) => line.problem)?.problem ?? priced.blockers[0] ?? null : null
   const couponProblem = cart.coupon && quote?.couponError ? quote.couponError : null
+  // the delivery as the store priced it; null for pickup or while no address is chosen
+  const ship = !pickup && address ? quote?.shipping ?? null : null
+  const noDelivery = Boolean(ship && !ship.ships)
+  // each saved address with what delivering there would cost, to choose with the price in view (the total is the store's quote)
+  const payableGoods = priced ? priced.goods - priced.discount : cart.subtotal
+  const priceAt = (state: string) => {
+    if (!options) return null
+    const q = shippingFor(options.shipping, state, payableGoods)
+    return !q.ships ? { text: "Sin envío aquí", tone: "bad" } : q.cost === 0 || quote?.freeShippingCoupon ? { text: "Envío gratis", tone: "good" } : { text: `Envío ${money(q.cost ?? 0)}`, tone: "info" }
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault(); setSubmitted(true); setError("")
@@ -86,6 +98,7 @@ export function CheckoutView({ legal, cancels, whatsapp }: { legal: { label: str
     const first = Object.keys(errors)[0]
     if (first) { document.getElementById(`checkout-${first}`)?.focus(); return }
     if (!payment) { setError("La tienda no está recibiendo pagos en este momento. Escríbenos por WhatsApp."); return }
+    if (noDelivery) { setError(`Por ahora no hacemos envíos a ${ship!.name}. Elige otra dirección${options?.shipping.pickup ? " o recoge en la tienda" : ""}.`); document.getElementById("checkout-delivery")?.scrollIntoView({ behavior: "smooth", block: "start" }); return }
     if (couponProblem) { setError(`Cupón: ${couponProblem}. Quítalo o escribe otro.`); return }
     if (!accepts) { setError("Acepta los términos y las políticas de la tienda para continuar."); return }
     if (busy) return
@@ -130,7 +143,7 @@ export function CheckoutView({ legal, cancels, whatsapp }: { legal: { label: str
           <section className="checkout-card squircle" aria-labelledby="checkout-delivery">
             <h2 id="checkout-delivery"><span>1</span> Entrega</h2>
             <div className="choice-list" role="radiogroup" aria-label="Forma de entrega">
-              <label className="choice squircle" data-checked={!pickup}><input type="radio" name="entrega" className="sr-only" checked={!pickup} onChange={() => setPickup(false)} /><Truck size={24} weight="fill" aria-hidden="true" /><span><strong>Envío a domicilio</strong><small>A cualquier ciudad de Colombia.</small></span></label>
+              <label className="choice squircle" data-checked={!pickup}><input type="radio" name="entrega" className="sr-only" checked={!pickup} onChange={() => setPickup(false)} /><Truck size={24} weight="fill" aria-hidden="true" /><span><strong>Envío a domicilio</strong><small>El precio depende del departamento de la dirección.</small></span></label>
               {options?.shipping.pickup !== false && <label className="choice squircle" data-checked={pickup}><input type="radio" name="entrega" className="sr-only" checked={pickup} onChange={() => setPickup(true)} /><Storefront size={24} weight="fill" aria-hidden="true" /><span><strong>Recoger en la tienda</strong><small>{profile.pickupLine ? `${profile.pickupLine}. ` : ""}Sin costo.</small></span></label>}
             </div>
             {!pickup && (!addresses ? <p className="store-wait"><CircleNotch className="spin" size={18} aria-hidden="true" /> Cargando tus direcciones…</p>
@@ -141,12 +154,13 @@ export function CheckoutView({ legal, cancels, whatsapp }: { legal: { label: str
                     onCancel={addresses.length ? () => setAdding(false) : undefined} />
                 </div>
               : <>
-                  <div className="address-choices" role="radiogroup" aria-label="Dirección de entrega">{addresses.map((a) => (
+                  <div className="address-choices" role="radiogroup" aria-label="Dirección de entrega">{addresses.map((a) => { const price = priceAt(a.state); return (
                     <label key={a.id} className="address-choice" data-checked={chosen === a.id || undefined}>
                       <input type="radio" name="direccion" className="sr-only" checked={chosen === a.id} onChange={() => setChosen(a.id)} />
-                      <AddressCard address={a} />
-                    </label>))}
+                      <AddressCard address={a} actions={price && <span className="address-shipping" data-tone={price.tone}>{price.text}</span>} />
+                    </label>) })}
                   </div>
+                  {ship && <ShippingNotice shipping={ship} amount={priced?.shipping ?? null} couponFree={Boolean(quote?.freeShippingCoupon)} pickup={options?.shipping.pickup ?? false} />}
                   <div className="address-choices-more">
                     <button type="button" className="order-other squircle" onClick={() => setAdding(true)}><Plus size={18} aria-hidden="true" /> Agregar otra dirección</button>
                     <Link href="/cuenta" className="link-arrow">Editar mis direcciones</Link>
@@ -193,17 +207,20 @@ export function CheckoutView({ legal, cancels, whatsapp }: { legal: { label: str
               <dl>
                 <div><dt>Productos</dt><dd>{money(priced.goods)}</dd></div>
                 {priced.discount > 0 && <div className="order-summary-discount"><dt>Cupón {priced.coupon}</dt><dd>−{money(priced.discount)}</dd></div>}
-                <div><dt>Envío</dt><dd>{priced.shipping === null ? (pickup ? "Sin costo" : "Elige la dirección") : priced.shipping === 0 ? "Gratis" : money(priced.shipping)}</dd></div>
-                <div className="order-summary-total"><dt>Total</dt><dd>{money(priced.total)}</dd></div>
+                <div className="order-summary-shipping"><dt>{pickup ? "Recoger en la tienda" : ship ? <>Envío a {address?.city ? `${address.city}, ` : ""}{ship.name}</> : "Envío"}</dt>
+                  <dd>{pickup ? "Sin costo" : !ship ? "Elige la dirección" : !ship.ships ? "Sin envío" : priced.shipping === 0 ? "Gratis" : money(priced.shipping ?? 0)}</dd></div>
+                <div className="order-summary-total"><dt>{ship?.ships ? "Total a pagar (incluye envío)" : "Total a pagar"}</dt><dd>{money(priced.total)}</dd></div>
               </dl>
-              <p className="cart-note">Incluye {money(priced.tax)} de IVA.</p>
+              {ship?.ships && (priced.shipping ?? 0) > 0
+                ? <p className="shipping-included squircle"><Truck size={18} weight="fill" aria-hidden="true" /> <span>El total incluye <strong>{money(priced.shipping ?? 0)} de envío</strong> a {ship.name} y {money(priced.tax)} de IVA.</span></p>
+                : <p className="cart-note">Incluye {money(priced.tax)} de IVA.</p>}
             </>
           )}
           {cartProblem && <p className="store-alert" role="alert">{cartProblem}. <Link href="/carrito">Revisa tu carrito</Link>.</p>}
           <p className="checkout-cancel-rule">{cancels ? "Puedes cancelar tu pedido desde tu cuenta mientras no haya salido; te devolvemos el dinero. Cuando ya salió, no se cancela desde la tienda." : "Para cancelar tu pedido antes de que salga, escríbenos. Cuando ya salió, no se cancela desde la tienda."}</p>
           <label className="checkout-terms"><input type="checkbox" checked={accepts} onChange={(e) => setAccepts(e.target.checked)} /> <span>Acepto {legal.length === 0 ? "las condiciones de compra de la tienda" : legal.map((l, i) => <span key={l.href}>{i > 0 && (i === legal.length - 1 ? " y " : ", ")}{l.label.startsWith("Términos") ? "los " : "la "}<a href={l.href} target="_blank" rel="noopener noreferrer">{l.label.charAt(0).toLowerCase() + l.label.slice(1)}</a></span>)} y autorizo el tratamiento de mis datos para este pedido.</span></label>
           {error && <p className="store-alert" role="alert">{error}</p>}
-          <button type="submit" className="button-primary" disabled={busy || !priced || Boolean(cartProblem) || !payment}>{busy ? <><CircleNotch className="spin" size={18} aria-hidden="true" /> Creando tu pedido…</> : <><Lock size={18} weight="fill" aria-hidden="true" /> {payment?.code === "manual" ? "Hacer el pedido" : payment?.test ? "Ir a pagar (prueba)" : "Ir a pagar"}</>}</button>
+          <button type="submit" className="button-primary" disabled={busy || !priced || Boolean(cartProblem) || !payment || noDelivery}>{busy ? <><CircleNotch className="spin" size={18} aria-hidden="true" /> Creando tu pedido…</> : <><Lock size={18} weight="fill" aria-hidden="true" /> {payment?.code === "manual" ? "Hacer el pedido" : payment?.test ? "Ir a pagar (prueba)" : "Ir a pagar"}{priced && (pickup || ship?.ships) ? ` ${money(priced.total)}` : ""}</>}</button>
           <p className="cart-note">{payment?.code === "manual" ? "Te mostramos los datos para pagar al terminar." : `Tus datos de pago los recibe la pasarela, no ${profile.shortName}.`}</p>
         </aside>
       </form>

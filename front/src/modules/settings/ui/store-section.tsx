@@ -10,6 +10,7 @@ import type { SettingsPort } from "../application/settings-port"
 import { type CheckoutRules, type Conversations, type Profile, type Shipping, type StoreSettings, profileError, shippingError } from "../domain/settings"
 import { departments } from "../../shared/domain/colombia"
 import { MailPanel } from "./mail-panel"
+import { ShippingRatesCard } from "./shipping-rates-card"
 import { PaymentsPanel } from "./payments-panel"
 import { TrackingSettingsCard } from "../../fulfillment/ui/tracking"
 import { CarriersCard } from "../../fulfillment/ui/carriers-card"
@@ -18,7 +19,6 @@ type Tab = "profile" | "payments" | "shipping" | "mail" | "talk" | "page"
 const useSettings = () => usePort<SettingsPort>("settings")
 const message = (e: unknown) => (e instanceof Error ? e.message : "No se pudo guardar")
 
-const numberOrNull = (text: string) => (text.trim() === "" ? null : Number(text))
 
 /** Who the store is: what shoppers read in every page, email and payment. Saving it changes them all at once. */
 function ProfileCard({ initial }: { initial: Profile }) {
@@ -78,33 +78,27 @@ function ProfileCard({ initial }: { initial: Profile }) {
   </Card>
 }
 
-function ShippingCard({ initial, rules, profile }: { initial: Shipping; rules: CheckoutRules; profile: Profile }) {
+/** Pickup, the smallest order and the time to pay. The prices by department live in ShippingRatesCard; both save the same rules. */
+function ShippingCard({ saved, onSaved, rules, profile }: { saved: Shipping; onSaved: (value: Shipping) => void; rules: CheckoutRules; profile: Profile }) {
   const api = useSettings()
   const { csrf, notify } = useSession()
-  const [form, setForm] = useState({ localRate: String(initial.localRate), nationalRate: String(initial.nationalRate), freeFromLocal: initial.freeFromLocal == null ? "" : String(initial.freeFromLocal), minimumOrder: String(initial.minimumOrder), pickup: initial.pickup, unpaidHours: String(rules.unpaidHours), shopperCancels: rules.shopperCancels ?? true })
+  const [form, setForm] = useState({ minimumOrder: String(saved.minimumOrder), pickup: saved.pickup, unpaidHours: String(rules.unpaidHours), shopperCancels: rules.shopperCancels ?? true })
   const [busy, setBusy] = useState(false), [error, setError] = useState("")
   async function save(e: FormEvent) {
     e.preventDefault(); setError("")
-    const value: Shipping = { localRate: Number(form.localRate), nationalRate: Number(form.nationalRate), freeFromLocal: numberOrNull(form.freeFromLocal), minimumOrder: Number(form.minimumOrder || 0), pickup: form.pickup }
+    const value: Shipping = { ...saved, minimumOrder: Number(form.minimumOrder || 0), pickup: form.pickup }
     const problem = shippingError(value) ?? (Number(form.unpaidHours) >= 1 && Number(form.unpaidHours) <= 720 ? null : "El plazo para pagar va de 1 a 720 horas")
     if (problem) { setError(problem); return }
     setBusy(true)
-    try { await api.saveShipping(value, csrf); await api.saveCheckout({ unpaidHours: Math.round(Number(form.unpaidHours)), shopperCancels: form.shopperCancels }, csrf); notify("Envíos y plazos guardados.") }
+    try { onSaved(await api.saveShipping(value, csrf)); await api.saveCheckout({ unpaidHours: Math.round(Number(form.unpaidHours)), shopperCancels: form.shopperCancels }, csrf); notify("Recogida, compra mínima y plazos guardados.") }
     catch (err) { setError(message(err)) } finally { setBusy(false) }
   }
-  const city = profile.localCity || "tu ciudad"
-  const money = (key: "localRate" | "nationalRate" | "freeFromLocal" | "minimumOrder", label: string, hint: string, required = true) => <label className="glass-label">{label}
-    <span className="glass-money"><span aria-hidden="true">$</span><input className="glass-field" type="number" min="0" step="1" inputMode="numeric" required={required} value={form[key]} onChange={e => setForm({ ...form, [key]: e.target.value })} /></span>
-    <span className="text-xs text-stone-500">{hint}</span></label>
-  return <Card icon={Truck} title="Envíos y plazos" subtitle="Valores en pesos con IVA incluido; es lo que paga el cliente">
+  return <Card icon={Truck} title="Recogida, compra mínima y plazos" subtitle="Valores en pesos con IVA incluido; es lo que paga el cliente">
     <form onSubmit={save} className="mt-4 grid gap-4">
       {error && <p role="alert" className="glass-alert">{error}</p>}
-      <div className="grid gap-4 sm:grid-cols-2">
-        {money("localRate", `Envío en ${city}`, profile.localCity ? "Tarifa única dentro de la ciudad y su departamento." : "Escribe la ciudad de la tienda en la pestaña Perfil para usar esta tarifa.")}
-        {money("nationalRate", "Envío al resto del país", "Tarifa única para las demás ciudades.")}
-        {money("freeFromLocal", `Envío gratis en ${city} desde`, "Déjalo vacío para cobrar siempre el envío.", false)}
-        {money("minimumOrder", "Compra mínima", "Por debajo de este valor no se puede finalizar la compra.", false)}
-      </div>
+      <label className="glass-label sm:max-w-sm">Compra mínima
+        <span className="glass-money"><span aria-hidden="true">$</span><input className="glass-field" type="number" min="0" step="1" inputMode="numeric" value={form.minimumOrder} onChange={e => setForm({ ...form, minimumOrder: e.target.value })} /></span>
+        <span className="text-xs text-stone-500">Por debajo de este valor no se puede finalizar la compra.</span></label>
       <Switch title="Permitir recoger en la tienda" hint={profile.address ? `El cliente no paga envío y recoge en ${profile.address}.` : "El cliente no paga envío. Escribe la dirección en la pestaña Perfil."} checked={form.pickup} onChange={v => setForm({ ...form, pickup: v })} />
       <Switch title="El cliente puede cancelar antes del envío" hint={form.shopperCancels
         ? "Mientras el pedido no haya salido, el cliente lo cancela desde su cuenta y se le devuelve el dinero solo: por la pasarela o por transferencia a la cuenta que escriba. Cuando sale, ya no se cancela desde la tienda."
@@ -114,6 +108,16 @@ function ShippingCard({ initial, rules, profile }: { initial: Shipping; rules: C
       <div><button className="glass-cta" disabled={busy}>{busy ? "Guardando…" : "Guardar"}</button></div>
     </form>
   </Card>
+}
+
+/** The "Envíos" tab: both cards save the same delivery rules, so they share the last saved copy. */
+function ShippingTab({ initial, rules, profile }: { initial: Shipping; rules: CheckoutRules; profile: Profile }) {
+  const [saved, setSaved] = useState(initial)
+  return <div className="grid gap-4">
+    <ShippingRatesCard saved={saved} onSaved={setSaved} storeState={profile.localState} />
+    <ShippingCard saved={saved} onSaved={setSaved} rules={rules} profile={profile} />
+    <CarriersCard /><TrackingSettingsCard />
+  </div>
 }
 
 function TalkCard({ initial, shortName }: { initial: Conversations; shortName: string }) {
@@ -167,7 +171,7 @@ export function StoreSection() {
       <TabPanel active={tab === "profile"}><ProfileCard initial={data.store} /></TabPanel>
       <TabPanel active={tab === "payments"}><PaymentsPanel initial={data.payments} /></TabPanel>
       <TabPanel active={tab === "mail"}><MailPanel /></TabPanel>
-      <TabPanel active={tab === "shipping"}><div className="grid gap-4"><ShippingCard initial={data.shipping} rules={data.checkout} profile={data.store} /><CarriersCard /><TrackingSettingsCard /></div></TabPanel>
+      <TabPanel active={tab === "shipping"}><ShippingTab initial={data.shipping} rules={data.checkout} profile={data.store} /></TabPanel>
       <TabPanel active={tab === "talk"}><TalkCard initial={data.conversations} shortName={data.store.shortName} /></TabPanel>
       <TabPanel active={tab === "page"}><PageCard initial={data.productPage} /></TabPanel>
     </>}</Async>

@@ -1,5 +1,4 @@
 package dev.nortech.norpress.settings.domain;
-import java.text.Normalizer;
 import java.util.*;
 import java.util.regex.Pattern;
 
@@ -71,17 +70,6 @@ public record StoreProfile(String name, String shortName, String legalName, Stri
         String local = whatsapp.startsWith("57") && whatsapp.length() == 12 ? whatsapp.substring(2) : null;
         return local == null ? whatsapp : local.substring(0, 3) + " " + local.substring(3, 6) + " " + local.substring(6);
     }
-    /** Whether a delivery to this city and department pays the local rate. No local area set: nobody does. */
-    public boolean isLocal(String city, String state) {
-        if (!localState.isEmpty() && localState.equalsIgnoreCase(state == null ? "" : state.trim())) return true;
-        String mine = simple(localCity);
-        return !mine.isEmpty() && simple(city).contains(mine);
-    }
-    static String simple(String text) {
-        if (text == null) return "";
-        return Normalizer.normalize(text, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", " ").trim();
-    }
-
     public static StoreProfile fromMap(Map<String, Object> m) {
         if (m == null || m.isEmpty()) return DEFAULT;
         List<String> hours = m.get("hours") instanceof List<?> l ? l.stream().map(o -> Objects.toString(o, "")).toList() : List.of();

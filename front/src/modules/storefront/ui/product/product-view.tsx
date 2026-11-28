@@ -1,3 +1,4 @@
+import { shippingRange } from "../../../shared/domain/shipping"
 import Link from "next/link"
 import { ArrowRight, Cake, CaretRight, CreditCard, Hash, MapPin, Package, ShieldCheck } from "@phosphor-icons/react/ssr"
 import { discountPercent } from "../../domain/catalog"
@@ -73,7 +74,7 @@ export function ProductView({ detail, profile, reviews, questions }: { detail: P
             {sections.reviews && detail.rating.count > 0 ? (
               <a className="product-rating" href="#opiniones"><Stars value={detail.rating.average} /> <span>{detail.rating.average.toLocaleString("es-CO", { maximumFractionDigits: 1 })} · {detail.rating.count} {detail.rating.count === 1 ? "opinión" : "opiniones"}</span></a>
             ) : (
-              <p className="product-proof"><Package size={18} weight="fill" aria-hidden="true" /> Envíos a toda Colombia{shipsFrom ? ` desde ${shipsFrom}` : ""}</p>
+              <p className="product-proof"><Package size={18} weight="fill" aria-hidden="true" /> {shippingRange(profile.shipping).closed.length ? "Envíos a casi toda Colombia" : "Envíos a toda Colombia"}{shipsFrom ? ` desde ${shipsFrom}` : ""}</p>
             )}
             {detail.shortDescription && <p className="product-lead">{detail.shortDescription}</p>}
             {age && <p className="product-age"><Cake size={18} weight="fill" aria-hidden="true" /> {age}</p>}

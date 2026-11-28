@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class LegalDraftsTest {
     static final StoreProfile STORE = StoreProfileTest.shop("Medellín", "CO-ANT");
-    static final Shipping SHIPPING = new Shipping(new BigDecimal("9000"), new BigDecimal("15000"), new BigDecimal("150000"), true, new BigDecimal("50000"));
+    static final Shipping SHIPPING = new Shipping(new BigDecimal("15000"), null, Map.of("CO-ANT", new Shipping.Rate(new BigDecimal("9000"), new BigDecimal("150000"), true), "CO-SAP", new Shipping.Rate(null, null, false)), true, new BigDecimal("50000"));
 
     static String text(LegalPages.LegalPage page) {
         var out = new StringBuilder(page.title());
@@ -29,10 +29,12 @@ class LegalDraftsTest {
     }
     @Test void shippingPolicyUsesTheStoreRates() {
         String t = text(LegalDrafts.draft("shipping", new LegalDrafts.Facts(STORE, SHIPPING, CheckoutRules.DEFAULT, "")));
-        assertTrue(t.contains("Envío en Medellín: $ 9.000. Gratis en compras desde $ 150.000."));
+        assertTrue(t.contains("Envío a Antioquia: $ 9.000. Gratis en compras desde $ 150.000."));
+        assertTrue(t.contains("Envío a los demás departamentos: $ 15.000.") && t.contains("no hacemos envíos a San Andrés y Providencia"));
         assertTrue(t.contains("$ 15.000") && t.contains("$ 50.000") && t.contains("Recoger en la tienda"));
-        String never = text(LegalDrafts.draft("shipping", new LegalDrafts.Facts(STORE, new Shipping(new BigDecimal("9000"), new BigDecimal("15000"), null, false, BigDecimal.ZERO), CheckoutRules.DEFAULT, "")));
-        assertFalse(never.contains("Gratis") || never.contains("Recoger") || never.contains("compra mínima"));
+        String never = text(LegalDrafts.draft("shipping", new LegalDrafts.Facts(STORE, new Shipping(new BigDecimal("15000"), null, Map.of(), false, BigDecimal.ZERO), CheckoutRules.DEFAULT, "")));
+        assertFalse(never.contains("Gratis") || never.contains("Recoger") || never.contains("compra mínima") || never.contains("no hacemos"));
+        assertTrue(never.contains("Envío a cualquier departamento: $ 15.000."));
     }
     @Test void everyKindHasADraftThatIsAValidPage() {
         for (String kind : LegalPages.KINDS) {

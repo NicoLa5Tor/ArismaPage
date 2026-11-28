@@ -1,12 +1,14 @@
 // What the administrator configures for the public store. Mirrors back/.../settings/domain.
 import type { StoreProfile } from "../../shared/domain/store-profile"
+import type { ShippingRules } from "../../shared/domain/shipping"
+import { departments } from "../../shared/domain/colombia"
 
 /** The store profile as the administrator edits it (what the backend works out from it is left out). */
 export type Profile = Omit<StoreProfile, "whatsappLabel" | "pickupLine" | "shipping" | "legal" | "shopperCancels" | "payment" | "turnstileSiteKey">
 
 export type Conversations = { reviews: boolean; questions: boolean; manualModeration: boolean; buyersOnly: boolean; customerReplies: boolean }
-/** Pesos with tax included. localRate is for the store's city (its profile); freeFromLocal null: local delivery is never free. */
-export type Shipping = { localRate: number; nationalRate: number; freeFromLocal: number | null; pickup: boolean; minimumOrder: number }
+/** Pesos with tax included: a general rate and, per department, its own rate and "free from", or no deliveries at all. */
+export type Shipping = ShippingRules
 /** shopperCancels: the shopper may cancel on their own before the order leaves (a paid one is refunded right away). */
 export type CheckoutRules = { unpaidHours: number; shopperCancels: boolean }
 export type GatewayCode = "wompi" | "payu" | "manual"
@@ -54,10 +56,37 @@ export const mailPresets: { name: string; host: string; port: number; security: 
   { name: "Amazon SES", host: "email-smtp.us-east-1.amazonaws.com", port: 587, security: "STARTTLS", hint: "Cambia la región si tu cuenta de SES está en otra." },
 ]
 
+const MAX_PESOS = 100_000_000
+const badAmount = (n: number | null) => n !== null && (!Number.isFinite(n) || n < 0 || n > MAX_PESOS)
+
+/** The same checks the backend makes before saving delivery rules; it has the last word. */
 export function shippingError(s: Shipping): string | null {
-  const bad = (n: number | null) => n !== null && (!Number.isFinite(n) || n < 0)
-  if (bad(s.localRate) || bad(s.nationalRate) || bad(s.freeFromLocal) || bad(s.minimumOrder)) return "Escribe los valores en pesos, sin puntos ni signos"
+  if (!Number.isFinite(s.generalRate) || badAmount(s.generalRate)) return "Escribe la tarifa general en pesos, sin puntos ni signos"
+  if (badAmount(s.generalFreeFrom) || badAmount(s.minimumOrder)) return "Escribe los valores en pesos, sin puntos ni signos"
+  for (const [code, r] of Object.entries(s.departments)) {
+    const name = departments.find((d) => d.code === code)?.name ?? code
+    if (badAmount(r.rate) || badAmount(r.freeFrom)) return `Revisa los valores de ${name}: van en pesos, sin puntos ni signos`
+  }
+  if (departments.every((d) => s.departments[d.code]?.ships === false)) return "Deja al menos un departamento con envío"
   return null
+}
+
+/** One department as the panel edits it: amounts as typed ("" = not set). */
+export type RateDraft = { rate: string; freeFrom: string; ships: boolean }
+export const draftOf = (s: Shipping, code: string): RateDraft => {
+  const r = s.departments[code]
+  return { rate: r?.rate == null ? "" : String(r.rate), freeFrom: r?.rate == null || r.freeFrom == null ? "" : String(r.freeFrom), ships: r ? r.ships : true }
+}
+const amountOf = (text: string) => (text.trim() === "" ? null : Number(text))
+/** The rows back to what is saved: rows on the general rate with deliveries on are left out. */
+export function rulesFrom(base: Omit<Shipping, "departments">, rows: Record<string, RateDraft>): Shipping {
+  const out: Shipping["departments"] = {}
+  for (const [code, row] of Object.entries(rows)) {
+    const rate = amountOf(row.rate)
+    if (rate == null && row.ships) continue
+    out[code] = { rate, freeFrom: rate == null ? null : amountOf(row.freeFrom), ships: row.ships }
+  }
+  return { ...base, departments: out }
 }
 
 /** What the profile form checks before saving; the backend checks the same and has the last word. */

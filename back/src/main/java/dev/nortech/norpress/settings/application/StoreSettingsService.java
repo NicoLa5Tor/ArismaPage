@@ -20,7 +20,8 @@ public class StoreSettingsService {
 
     public StoreProfile profile() { return StoreProfile.fromMap(settings.read(StoreProfile.KEY).orElse(null)); }
     public Conversations conversations() { return Conversations.fromMap(settings.read(Conversations.KEY).orElse(null)); }
-    public Shipping shipping() { return Shipping.fromMap(settings.read(Shipping.KEY).orElse(null)); }
+    /** A store saved before departments had rates keeps its local rate on its own department (see Shipping.fromMap). */
+    public Shipping shipping() { return Shipping.fromMap(settings.read(Shipping.KEY).orElse(null), profile().localState()); }
     public CheckoutRules checkout() { return CheckoutRules.fromMap(settings.read(CheckoutRules.KEY).orElse(null)); }
     public PaymentSettings payments() { return PaymentSettings.fromMap(settings.read(PaymentSettings.KEY).orElse(null)); }
     public TrackingSettings tracking() { return TrackingSettings.fromMap(settings.read(TrackingSettings.KEY).orElse(null)); }
