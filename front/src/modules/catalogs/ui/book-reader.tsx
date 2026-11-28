@@ -23,7 +23,12 @@ function useArea() {
   useLayoutEffect(() => {
     const node = ref.current
     if (!node) return
-    const observer = new ResizeObserver(([entry]) => setSize({ width: Math.floor(entry.contentRect.width), height: Math.floor(entry.contentRect.height) }))
+    // on a phone the address bar comes and goes, changing the height a little: that is not worth laying the book out again
+    const touch = window.matchMedia("(pointer: coarse)").matches
+    const observer = new ResizeObserver(([entry]) => {
+      const next = { width: Math.floor(entry.contentRect.width), height: Math.floor(entry.contentRect.height) }
+      setSize((last) => (touch && last.width === next.width && last.height > 0 && Math.abs(last.height - next.height) < 120 ? last : next))
+    })
     observer.observe(node)
     return () => observer.disconnect()
   }, [])

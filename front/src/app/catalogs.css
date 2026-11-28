@@ -79,11 +79,15 @@
   .sb-stage { @apply pointer-events-none absolute inset-0 overflow-hidden; perspective: 2600px; }
   .sb-book { @apply absolute; transform-style: preserve-3d; }
   .sb-leaf { @apply absolute inset-0; transform-origin: 0 50%; transform-style: preserve-3d; will-change: transform; }
-  .sb-face { @apply absolute inset-0 overflow-hidden bg-white; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 0 0.125rem rgb(0 0 0 / 0.25); }
+  /* translateZ(0): each face is its own layer, so Safari on iOS does not flicker the hidden back through */
+  .sb-face { @apply absolute inset-0 overflow-hidden bg-white; transform: translateZ(0); backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 0 0.125rem rgb(0 0 0 / 0.25); }
   .sb-face.is-front { border-radius: 0 0.25rem 0.25rem 0; }
-  .sb-face.is-back { transform: rotateY(180deg); border-radius: 0.25rem 0 0 0.25rem; }
+  .sb-face.is-back { transform: rotateY(180deg) translateZ(0); border-radius: 0.25rem 0 0 0.25rem; }
   .sb-shade { @apply pointer-events-none absolute inset-0 bg-black opacity-0; }
   .sb-scroll { @apply absolute inset-0 z-10 overflow-y-auto; overscroll-behavior: contain; scrollbar-width: thin; outline: none; }
+  /* touch: one finger turns the leaves, two zoom; pinch-zoomed in, the finger moves around the page */
+  .sb-touch { @apply absolute inset-0 z-10; touch-action: pinch-zoom; outline: none; -webkit-tap-highlight-color: transparent; }
+  .sb-touch[data-zoomed] { touch-action: auto; }
 
 
   /* ---------- the lens: a round magnifier that follows the mouse ---------- */

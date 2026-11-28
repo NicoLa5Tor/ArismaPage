@@ -32,11 +32,12 @@ type Props = {
 }
 
 /** One page of a catalog as HTML: its text-free background, with the text on top as real, selectable text. */
-export function ReadPage({ catalog, n, text, textFailed, marks, onReady }: { catalog: Catalog; n: number; text: CatalogText | null; textFailed: boolean; marks: string[]; onReady: () => void }) {
+export function ReadPage({ catalog, n, text, textFailed, marks, onReady, lite = false }: { catalog: Catalog; n: number; text: CatalogText | null; textFailed: boolean; marks: string[]; onReady: () => void; lite?: boolean }) {
   const [loaded, setLoaded] = useState(false)
   const lines = text ? text.pages[n - 1]?.lines ?? [] : null
   const logo = catalog.logos?.[String(n)]
-  const html = lines !== null && !textFailed
+  // light (the book on a phone): only the full page image, which already shows the text; no second image swapping in
+  const html = !lite && lines !== null && !textFailed
   const ready = html && loaded
   return (
     <>
@@ -44,6 +45,8 @@ export function ReadPage({ catalog, n, text, textFailed, marks, onReady }: { cat
       <img className="read-page-image" src={pageSrc(catalog, n, "read")} alt="" draggable={false} decoding="async" onLoad={() => { if (!html) onReady() }} />
       {html && <img className="read-page-bg" data-ready={ready || undefined} src={pageSrc(catalog, n, "bg")} alt="" draggable={false} decoding="async" onLoad={() => { setLoaded(true); onReady() }} />}
       {ready && lines && <TextLayer lines={lines} marks={marks} visible selectable />}
+      {/* light pages still show what the search found, as marks over the invisible text */}
+      {lite && lines && marks.length > 0 && <TextLayer lines={lines} marks={marks} />}
       {logo && (
         // the logo of the store, upright in a white capsule on the red band, as the catalog shows it on page 3
         <span className="page-logo" style={{ left: `${logo.x * 100}%`, top: `${logo.y * 100}%`, width: `${logo.w * 100}%`, height: `${logo.h * 100}%` }}>
