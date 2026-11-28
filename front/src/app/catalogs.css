@@ -60,6 +60,8 @@
   .reader-more-panel .reader-quote { @apply mt-1 flex; }
   .reader-more-panel .reader-quote .button-primary { @apply w-full justify-center; }
   @media (pointer: coarse) { .reader-lens-toggle { display: none; } }
+  /* a phone only reads (no book): the switch is hidden from the first paint, before the script measures anything */
+  @media (width < 45rem) { .reader-mode-toggle { display: none !important; } }
 
   .reader-area { @apply relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-stone-200 p-2; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 

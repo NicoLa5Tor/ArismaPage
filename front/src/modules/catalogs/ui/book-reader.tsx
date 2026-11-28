@@ -67,7 +67,8 @@ export function BookReader({ catalog, initialPage, source }: { catalog: Catalog;
   const marks = useMemo(() => termsOf(query).filter((term) => term.length >= 2), [query])
 
   // what the visitor chose last time (read on the client: the server cannot know it)
-  useEffect(() => { setModeState(savedMode()); setZoomStep(savedStep()) }, [])
+  // before the first paint, so the reader never shows one mode and then switches to the other
+  useLayoutEffect(() => { setModeState(savedMode()); setZoomStep(savedStep()) }, [])
   const setMode = (next: ReaderMode) => { setModeState(next); saveMode(next); lensStore.set(null) }
   const changeStep = (delta: number) => setZoomStep((value) => { const next = Math.min(Math.max(value + delta, 0), READ_STEPS.length - 1); saveStep(next); return next })
   const toggleLens = () => {
@@ -177,7 +178,7 @@ export function BookReader({ catalog, initialPage, source }: { catalog: Catalog;
           <span className="reader-count" aria-hidden="true">{page} / {catalog.pages}</span>
           <button type="button" onClick={() => setThumbs((value) => !value)} aria-pressed={thumbs} aria-label="Miniaturas y número de página"><GridFour size={20} weight="bold" aria-hidden="true" /><span>Páginas</span></button>
           {bookOk && (
-            <button type="button" onClick={() => setMode(mode === "read" ? "book" : "read")} aria-label={mode === "read" ? "Ver como libro que se hojea al desplazar" : "Ver como lectura continua"}>
+            <button type="button" className="reader-mode-toggle" onClick={() => setMode(mode === "read" ? "book" : "read")} aria-label={mode === "read" ? "Ver como libro que se hojea al desplazar" : "Ver como lectura continua"}>
               {mode === "read" ? <BookOpenText size={20} weight="bold" aria-hidden="true" /> : <Article size={20} weight="bold" aria-hidden="true" />}<span>{mode === "read" ? "Libro" : "Lectura"}</span>
             </button>
           )}
@@ -197,7 +198,7 @@ export function BookReader({ catalog, initialPage, source }: { catalog: Catalog;
           <ScrollBook key={catalog.slug} catalog={catalog} text={text} textFailed={textFailed} marks={marks} area={area} initialPage={page} target={target}
             lens={lens} onLens={feed} onLensWheel={onLensWheel} onPage={setPage} onSpread={setSpread} onReady={landFlight} />
         ))}
-        {mode === "read" ? (
+        {area.width === 0 ? null : mode === "read" ? (
           <div className="reader-zoom squircle" role="group" aria-label="Tamaño de las páginas">
             <button type="button" className="reader-lens-toggle" onClick={toggleLens} aria-pressed={lens} aria-label="Lupa: agranda solo un círculo bajo el mouse"><MagnifyingGlass size={22} weight="bold" aria-hidden="true" /></button>
             <button type="button" onClick={() => changeStep(-1)} disabled={zoomStep <= 0} aria-label="Reducir las páginas"><MagnifyingGlassMinus size={22} weight="bold" aria-hidden="true" /></button>
