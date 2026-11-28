@@ -8,4 +8,5 @@ node_modules/
 public/catalogos/
 scripts/catalogs/pdf/
 scripts/catalogs/_check/
-scripts/catalogs/__pycache__/
+__pycache__/
+*.pyc
