@@ -5,15 +5,13 @@ import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import gsap from "gsap"
 import { ArrowRight } from "@phosphor-icons/react"
-import { type Catalog, catalogHref, megabytes, pageSrc } from "../domain/catalog"
-import { takeOff } from "./flight"
-import { savedMode } from "./reader-mode"
+import { type Catalog, catalogHref, megabytes } from "../domain/catalog"
 
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
 /**
  * The catalogs as books standing on a shelf. The mouse resting on a book opens its cover a little and shows what it holds;
- * choosing one makes it leave the shelf and fly to the reader, which gives it the whole window. On a phone the shelf slides
+ * choosing one opens it. On a phone the shelf slides
  * sideways: a first tap picks a book and shows what it holds, a second tap opens it.
  */
 export function CatalogsShelf({ catalogs, heading, subheading }: { catalogs: Catalog[]; heading: string; subheading: string }) {
@@ -22,7 +20,6 @@ export function CatalogsShelf({ catalogs, heading, subheading }: { catalogs: Cat
   const root = useRef<HTMLDivElement>(null)
   const info = useRef<HTMLDivElement>(null)
   const ghost = useRef<HTMLParagraphElement>(null)
-  const covers = useRef<(HTMLSpanElement | null)[]>([])
   const books = useRef<gsap.core.Timeline[]>([])
   const first = useRef(true)
 
@@ -50,13 +47,7 @@ export function CatalogsShelf({ catalogs, heading, subheading }: { catalogs: Cat
     gsap.fromTo(ghost.current, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power2.out", overwrite: true })
   }, [active])
 
-  const open = (at: number) => {
-    const catalog = catalogs[at]
-    const cover = covers.current[at]
-    const go = () => router.push(catalogHref(catalog.slug))
-    if (!cover || reduced()) { go(); return }
-    takeOff(cover, catalog.ratio, savedMode(), go)
-  }
+  const open = (at: number) => router.push(catalogHref(catalogs[at].slug))
 
   const choose = (at: number) => {
     // without a mouse there is no hover: the first tap picks, the second opens
@@ -79,13 +70,13 @@ export function CatalogsShelf({ catalogs, heading, subheading }: { catalogs: Cat
         <ul className="shelf-books">
           {catalogs.map((catalog, at) => (
             <li key={catalog.slug}>
-              <button type="button" className="shelf-book" data-book={at} data-active={at === active || undefined} style={{ aspectRatio: `1 / ${catalog.ratio}` }}
+              <button type="button" className="shelf-book" data-book={at} data-active={at === active || undefined}
                 aria-label={`${catalog.title}, ${catalog.pages} páginas. ${at === active ? "Abrir" : "Ver"}`}
                 onPointerEnter={(event) => { if (event.pointerType === "mouse") setActive(at) }} onFocus={() => setActive(at)} onClick={() => choose(at)}>
                 <span className="shelf-book-back" />
                 <span className="shelf-book-inside" aria-hidden="true"><i className="shelf-book-page" /><i className="shelf-book-page" /><i className="shelf-book-page" /></span>
-                <span ref={(node) => { covers.current[at] = node }} className="shelf-book-cover">
-                  <img src={pageSrc(catalog, 1)} alt="" width={1000} height={Math.round(1000 * catalog.ratio)} loading={at < 4 ? "eager" : "lazy"} decoding="async" draggable={false} />
+                <span className="shelf-book-cover">
+                  <img src={catalog.coverUrl} alt="" width={600} height={800} loading={at < 6 ? "eager" : "lazy"} decoding="async" draggable={false} />
                 </span>
                 <span className="shelf-book-contact" aria-hidden="true" />
               </button>
@@ -97,7 +88,7 @@ export function CatalogsShelf({ catalogs, heading, subheading }: { catalogs: Cat
       <div ref={info} className="shelf-info" aria-live="polite">
         <div className="shelf-info-text">
           <h2>{current.title}</h2>
-          <p><span className="shelf-meta">{current.pages} páginas · {megabytes(current.pdfBytes)}</span> {current.summary}</p>
+          <p><span className="shelf-meta">{current.pages} {current.pages === 1 ? "página" : "páginas"}{current.pdfBytes ? ` · ${megabytes(current.pdfBytes)}` : ""}</span> {current.summary}</p>
         </div>
         <Link href={catalogHref(current.slug)} className="button-primary" onClick={(event) => { event.preventDefault(); open(active) }}>
           Leer este catálogo<ArrowRight size={20} weight="bold" aria-hidden="true" />

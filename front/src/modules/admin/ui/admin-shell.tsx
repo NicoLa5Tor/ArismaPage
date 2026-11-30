@@ -2,13 +2,13 @@
 
 import Image from "next/image"
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import { Browser, ChatsCircle, Storefront, ChartBar, Receipt, Users, FileText, Package, Tag, Stack, Ticket, Percent, SignOut, List, SquaresFour, UsersThree, X, type Icon } from "@phosphor-icons/react"
+import { BookOpen, Browser, ChatsCircle, Storefront, ChartBar, Receipt, Users, FileText, Package, Tag, Stack, Ticket, Percent, SignOut, List, SquaresFour, UsersThree, X, type Icon } from "@phosphor-icons/react"
 import type { Permission } from "../../shared/domain/permission"
 import { Avatar } from "../../shared/ui/rich"
 import { BRAND_ICON } from "../../shared/domain/brand-assets"
 import { useStoreProfile } from "../../shared/ui/store-profile"
 
-export type AdminSection = "summary" | "orders" | "customers" | "quotes" | "products" | "categories" | "inventory" | "coupons" | "settings" | "users" | "reviews" | "store" | "site"
+export type AdminSection = "summary" | "orders" | "customers" | "quotes" | "products" | "categories" | "inventory" | "coupons" | "settings" | "users" | "reviews" | "store" | "site" | "catalogs"
 /** Sections with their URL slug (?seccion=pedidos), so reloads and shared links keep the place. */
 /** Sections a role cannot use are hidden (permission); the backend rejects their writes anyway. */
 export const SECTIONS: { id: AdminSection; slug: string; label: string; title: string; subtitle: string; icon: Icon; group: "sales" | "catalog" | "admin"; permission?: Permission }[] = [
@@ -20,6 +20,7 @@ export const SECTIONS: { id: AdminSection; slug: string; label: string; title: s
   { id: "categories", slug: "categorias", label: "Categorías", title: "Categorías", subtitle: "Organiza las categorías de tu tienda", icon: Tag, group: "catalog" },
   { id: "inventory", slug: "inventario", label: "Inventario", title: "Inventario", subtitle: "Movimientos de existencias y productos por reponer", icon: Stack, group: "catalog" },
   { id: "coupons", slug: "cupones", label: "Cupones", title: "Cupones", subtitle: "Descuentos y su uso real", icon: Ticket, group: "catalog" },
+  { id: "catalogs", slug: "catalogos", label: "Catálogos", title: "Catálogos", subtitle: "Las hojas de los catálogos en PDF que se hojean en la tienda", icon: BookOpen, group: "catalog" },
   { id: "reviews", slug: "opiniones", label: "Opiniones", title: "Opiniones y preguntas", subtitle: "Lo que dicen y preguntan tus clientes", icon: ChatsCircle, group: "catalog" },
   { id: "store", slug: "tienda", label: "Tienda", title: "Ajustes de la tienda", subtitle: "Pagos, envíos, conversaciones y página de producto", icon: Storefront, group: "admin", permission: "SETTINGS_MANAGE" },
   { id: "site", slug: "sitio", label: "Sitio", title: "Sitio", subtitle: "Documentos legales y páginas de error de la tienda", icon: Browser, group: "admin", permission: "SETTINGS_MANAGE" },

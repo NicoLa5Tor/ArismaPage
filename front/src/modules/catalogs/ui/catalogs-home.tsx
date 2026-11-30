@@ -5,9 +5,9 @@ import { CatalogsShelf } from "./catalogs-shelf"
 import { QuoteCta } from "./quote-cta"
 
 const QUESTIONS = [
-  { q: "¿Puedo descargar el catálogo?", a: "Sí. Cada catálogo tiene un botón para guardar el PDF original, por si prefieres leerlo sin conexión." },
-  { q: "¿Funciona en el celular?", a: "Sí. En pantallas pequeñas se muestra una página a la vez, se pasa con el dedo y se amplía pellizcando." },
-  { q: "¿Los precios y las referencias están al día?", a: "Los catálogos son la edición 2023 y 2024. Para confirmar precio y disponibilidad de una referencia, escríbenos y te cotizamos." },
+  { q: "¿Puedo descargar el catálogo?", a: "Sí. Cada catálogo tiene un botón para descargar el PDF, por si prefieres leerlo sin conexión." },
+  { q: "¿Funciona en el celular?", a: "Sí. Las páginas se ven una debajo de otra y se amplían con los botones + y − o pellizcando la pantalla." },
+  { q: "¿Los precios y las referencias están al día?", a: "Para confirmar precio y disponibilidad de una referencia, escríbenos y te cotizamos." },
   { q: "¿Cómo pido lo que vi?", a: "Copia el enlace de la página con el producto y envíanoslo por WhatsApp. Te respondemos con precio, existencias y envío." },
 ]
 
@@ -20,7 +20,7 @@ export function CatalogsHome({ catalogs }: { catalogs: Catalog[] }) {
     <main id="contenido" className="storefront catalog">
       <StoreHeader />
       {catalogs.length > 0 ? (
-        <CatalogsShelf catalogs={catalogs} heading="Catálogos de Arisma" subheading={`${catalogs.length} catálogos 2023 y 2024 · elige uno para hojearlo`} />
+        <CatalogsShelf catalogs={catalogs} heading="Catálogos de Arisma" subheading={`${catalogs.length} ${catalogs.length === 1 ? "catálogo" : "catálogos"} · elige uno para verlo`} />
       ) : (
         <>
           <h1 className="catalogs-empty-title">Catálogos de Arisma</h1>

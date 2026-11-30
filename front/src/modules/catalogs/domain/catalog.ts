@@ -1,7 +1,7 @@
-/** Where the Arisma Didácticos logo goes on a page: a box in shares of the page width (x, w) and height (y, h). */
-export type LogoSlot = { x: number; y: number; w: number; h: number }
+/** One page of a catalog: an image made from the PDF uploaded in the panel. */
+export type Sheet = { id: string; v: number }
 
-/** One PDF catalog of the store, already rendered to page images (see scripts/build-catalogs.py). */
+/** One PDF catalog of the store, shown as its pages one under another. */
 export type Catalog = {
   slug: string
   title: string
@@ -13,20 +13,23 @@ export type Catalog = {
   /** Page height divided by page width. */
   ratio: number
   pdfBytes: number
-  /** Where the original PDF can be saved; null when it is not offered. */
+  /** Where the PDF is downloaded. */
   pdfUrl: string | null
-  /** Pages that get the logo in their red side band, by page number (see scripts/catalog-logo-slots.py). */
-  logos?: Record<string, LogoSlot>
+  /** The image shown as the book's cover on the shelf; the first page when there is none. */
+  coverUrl: string
+  /** The pages in reading order. */
+  sheets: Sheet[]
 }
 
-/** `bg` is the page without its text, to be shown under the text as HTML. */
-export type PageSize = "read" | "bg" | "thumb"
+export type PageSize = "read" | "thumb"
 
-const PREFIX: Record<PageSize, string> = { read: "p", bg: "b", thumb: "t" }
+const FILE: Record<PageSize, string> = { read: "p", thumb: "t" }
 
 /** Address of the image of a page (1 based) of a catalog in the given size. */
-export const pageSrc = (catalog: Pick<Catalog, "slug">, page: number, size: PageSize = "read") =>
-  `/catalogos/${catalog.slug}/${PREFIX[size]}-${String(page).padStart(3, "0")}.webp`
+export function pageSrc(catalog: { sheets: Sheet[] }, page: number, size: PageSize = "read") {
+  const sheet = catalog.sheets[page - 1]
+  return sheet ? `/api/catalogos/pages/${sheet.id}/${FILE[size]}?v=${sheet.v}` : ""
+}
 
 export const catalogHref = (slug: string, page?: number) => (page && page > 1 ? `/catalogos/${slug}?p=${page}` : `/catalogos/${slug}`)
 

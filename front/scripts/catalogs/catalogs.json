@@ -1,0 +1,8 @@
+[
+  { "slug": "material-didactico", "title": "Material didáctico, ayudas y herramientas pedagógicas", "short": "Didáctico", "summary": "Ayudas y herramientas pedagógicas para el aula, de preescolar a bachillerato." },
+  { "slug": "sellos-didacticos", "title": "Sellos didácticos y timbres educativos", "short": "Sellos", "summary": "Sellos y timbres educativos para calificar, motivar y enseñar." },
+  { "slug": "laminas-y-mapas", "title": "Láminas educativas y mapas", "short": "Láminas", "summary": "Láminas y mapas educativos en gran formato para decorar y enseñar." },
+  { "slug": "laboratorios-de-ciencias", "title": "Laboratorios de ciencias, equipos y materiales", "short": "Ciencias", "summary": "Equipos y materiales de ciencias naturales y laboratorios modulares." },
+  { "slug": "ludotecas", "title": "Ludotecas y rincones temáticos", "short": "Ludotecas", "summary": "Ludotecas y rincones pedagógicos para jugar y aprender." },
+  { "slug": "economia-circular", "title": "Educación y servicios en economía circular", "short": "Circular", "summary": "Portafolio de servicios de educación en economía circular." }
+]

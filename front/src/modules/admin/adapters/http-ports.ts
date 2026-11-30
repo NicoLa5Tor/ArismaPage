@@ -12,7 +12,8 @@ import { httpFulfillment } from "../../fulfillment/adapters/http-fulfillment"
 import { httpSite } from "../../site/adapters/http-site"
 import { httpSettings } from "../../settings/adapters/http-settings"
 import { httpModeration } from "../../reviews/adapters/http-moderation"
+import { httpCatalogAdmin } from "../../catalogs/adapters/http-catalog-admin"
 
 /** Keys match each module's usePort key (useCatalogPort → "catalog", …). */
-export const httpPorts = { catalog: httpCatalog, orders: httpOrders, customers: httpCustomers, quotes: httpQuotes, inventory: httpInventory, coupons: httpCoupons, reports: httpReports, media: httpMedia, users: httpUsers, fulfillment: httpFulfillment, settings: httpSettings, moderation: httpModeration, site: httpSite }
+export const httpPorts = { catalog: httpCatalog, orders: httpOrders, customers: httpCustomers, quotes: httpQuotes, inventory: httpInventory, coupons: httpCoupons, reports: httpReports, media: httpMedia, users: httpUsers, fulfillment: httpFulfillment, settings: httpSettings, moderation: httpModeration, site: httpSite, catalogs: httpCatalogAdmin }
 export { httpSession } from "../../identity/adapters/http-session"

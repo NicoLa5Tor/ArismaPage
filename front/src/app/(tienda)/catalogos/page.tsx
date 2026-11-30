@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { httpStoreProfile } from "../../../modules/shared/adapters/http-store-profile"
 import { robotsFor } from "../../../modules/shared/domain/store-profile"
-import { staticCatalogs } from "../../../modules/catalogs/adapters/static-catalog-source"
+import { httpCatalogs } from "../../../modules/catalogs/adapters/http-catalog-source"
 import { CatalogsHome } from "../../../modules/catalogs/ui/catalogs-home"
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,5 +14,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function CatalogsPage() {
-  return <CatalogsHome catalogs={await staticCatalogs.list()} />
+  return <CatalogsHome catalogs={await httpCatalogs.list()} />
 }

@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next"
-import { staticCatalogs } from "../modules/catalogs/adapters/static-catalog-source"
+import { httpCatalogs } from "../modules/catalogs/adapters/http-catalog-source"
 import { httpPublicCatalog } from "../modules/storefront/adapters/http-public-catalog"
 import { httpStoreProfile } from "../modules/shared/adapters/http-store-profile"
 import { LEGAL_KINDS, LEGAL_PATHS } from "../modules/shared/domain/legal"
@@ -18,7 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${site}/catalogos`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${site}/buscar`, changeFrequency: "monthly", priority: 0.5 },
   ]
-  for (const catalog of await staticCatalogs.list()) entries.push({ url: `${site}/catalogos/${catalog.slug}`, changeFrequency: "yearly", priority: 0.5 })
+  for (const catalog of await httpCatalogs.list()) entries.push({ url: `${site}/catalogos/${catalog.slug}`, changeFrequency: "yearly", priority: 0.5 })
   for (const kind of LEGAL_KINDS) if (profile.legal[kind]) entries.push({ url: `${site}${LEGAL_PATHS[kind]}`, changeFrequency: "yearly", priority: 0.2 })
   try {
     const filters = { q: "", category: "", sort: "novedades" as const, offers: false, priced: false, exact: false }
