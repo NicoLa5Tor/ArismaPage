@@ -145,19 +145,22 @@ export function PayPhase({ order, canManage, onRegister }: { order: OrderDetail;
   </div>
 }
 
-/** What was already ticked while packing this order, kept in this browser only (a convenience, not order data). */
+/**
+ * While packing, every product starts ticked: the administrator only unticks what is not going. Only the unticked ones
+ * are kept, in this browser (a convenience, not order data).
+ */
 function usePacked(orderId: string) {
-  const key = `arisma:alistado:${orderId}`
-  const [packed, setPacked] = useState<Set<string>>(() => {
+  const key = `arisma:sin-alistar:${orderId}`
+  const [missing, setMissing] = useState<Set<string>>(() => {
     try { return new Set(JSON.parse(localStorage.getItem(key) ?? "[]") as string[]) } catch { return new Set() }
   })
-  const toggle = (lineId: string) => setPacked(current => {
+  const toggle = (lineId: string) => setMissing(current => {
     const next = new Set(current)
     if (next.has(lineId)) next.delete(lineId); else next.add(lineId)
-    try { localStorage.setItem(key, JSON.stringify(Array.from(next))) } catch { /* private mode: the ticks just are not remembered */ }
+    try { localStorage.setItem(key, JSON.stringify(Array.from(next))) } catch { /* private mode: the unticks just are not remembered */ }
     return next
   })
-  return { packed, toggle }
+  return { packed: { has: (lineId: string) => !missing.has(lineId) }, toggle }
 }
 
 /** Preparation: a checklist of what to get ready (photo, reference, quantity), the customer's note and where it goes. */
@@ -185,7 +188,7 @@ export function PreparePhase({ order, onProduct }: { order: OrderDetail; onProdu
           <span className="orders-qty" aria-label={`${l.quantity} ${l.quantity === 1 ? "unidad" : "unidades"}`}>{count(l.quantity)}</span>
         </li>
       })}</ul>}
-      {preparing && all && <p className="orders-ready" role="status"><Check size={16} aria-hidden="true" />Todo está listo. Márcalo como empacado con el botón de abajo.</p>}
+      {preparing && all && <p className="orders-ready" role="status"><Check size={16} aria-hidden="true" />Todo va marcado. Si algo no se envía, desmárcalo; si no, márcalo como empacado con el botón de abajo.</p>}
     </Panel>
     <div className="orders-goes"><MethodLabel method={order.deliveryMethod} />{order.deliveryMethod !== "pickup" && where && <span className="text-stone-400">· {where}</span>}</div>
   </div>
