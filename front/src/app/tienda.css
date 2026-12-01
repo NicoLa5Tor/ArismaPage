@@ -124,6 +124,22 @@
   .shipping-included svg { @apply mt-0.5 shrink-0; color: var(--brand-pink-strong); }
   .shipping-included strong { @apply font-semibold; color: var(--ink); }
   .shipping-estimate > span:first-child { @apply inline-flex items-center gap-2; }
+  /* What delivery costs to the shopper's department: on the product page and in the cart drawer */
+  .ship-estimate { @apply grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm; }
+  .ship-estimate[data-variant="drawer"] { @apply px-3 py-2; }
+  .ship-estimate-pick { @apply inline-flex min-w-0 flex-wrap items-center gap-2 text-neutral-700; }
+  .ship-estimate-pick svg { @apply shrink-0; color: var(--brand-pink-strong); }
+  .ship-estimate-pick select { @apply min-w-0 max-w-full cursor-pointer rounded-full border border-stone-300 bg-white py-1 pr-8 pl-3 font-semibold; color: var(--ink); }
+  .ship-estimate-pick select:hover { @apply border-stone-400; }
+  .ship-estimate-pick select:focus-visible { @apply outline-2 outline-offset-2; outline-color: var(--brand-pink-strong); }
+  .ship-estimate-value { @apply justify-self-end text-right tabular-nums; }
+  .ship-estimate-value strong { @apply text-base font-semibold; color: var(--ink); }
+  .ship-estimate-value .ship-estimate-free { @apply inline-flex items-center gap-1 text-emerald-700; }
+  .ship-estimate-bad { @apply inline-flex items-center gap-1 font-medium text-red-700; }
+  .ship-estimate-hint { @apply text-xs text-neutral-600; }
+  .ship-estimate-note { @apply col-span-2 text-xs text-neutral-600; text-wrap: pretty; }
+  .ship-estimate-note a { @apply font-semibold underline underline-offset-2; color: var(--ink); }
+  .ship-estimate-note a:hover { color: var(--brand-pink-strong); }
   .order-summary-shipping dt { @apply min-w-0; text-wrap: pretty; }
   .address-shipping { @apply shrink-0 self-start rounded-full px-2 py-1 text-xs font-semibold tabular-nums whitespace-nowrap; }
   .address-shipping[data-tone="info"] { @apply bg-stone-100; color: var(--ink); }

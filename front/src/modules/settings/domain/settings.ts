@@ -62,31 +62,15 @@ const badAmount = (n: number | null) => n !== null && (!Number.isFinite(n) || n 
 /** The same checks the backend makes before saving delivery rules; it has the last word. */
 export function shippingError(s: Shipping): string | null {
   if (!Number.isFinite(s.generalRate) || badAmount(s.generalRate)) return "Escribe la tarifa general en pesos, sin puntos ni signos"
+  if (s.generalPercent != null && (!Number.isFinite(s.generalPercent) || s.generalPercent < 0 || s.generalPercent > 100)) return "El porcentaje de la tarifa general va de 0 a 100"
   if (badAmount(s.generalFreeFrom) || badAmount(s.minimumOrder)) return "Escribe los valores en pesos, sin puntos ni signos"
   for (const [code, r] of Object.entries(s.departments)) {
     const name = departments.find((d) => d.code === code)?.name ?? code
     if (badAmount(r.rate) || badAmount(r.freeFrom)) return `Revisa los valores de ${name}: van en pesos, sin puntos ni signos`
+    if (r.percent != null && (!Number.isFinite(r.percent) || r.percent < 0 || r.percent > 100)) return `Revisa el porcentaje de ${name}: va de 0 a 100`
   }
   if (departments.every((d) => s.departments[d.code]?.ships === false)) return "Deja al menos un departamento con envío"
   return null
-}
-
-/** One department as the panel edits it: amounts as typed ("" = not set). */
-export type RateDraft = { rate: string; freeFrom: string; ships: boolean }
-export const draftOf = (s: Shipping, code: string): RateDraft => {
-  const r = s.departments[code]
-  return { rate: r?.rate == null ? "" : String(r.rate), freeFrom: r?.rate == null || r.freeFrom == null ? "" : String(r.freeFrom), ships: r ? r.ships : true }
-}
-const amountOf = (text: string) => (text.trim() === "" ? null : Number(text))
-/** The rows back to what is saved: rows on the general rate with deliveries on are left out. */
-export function rulesFrom(base: Omit<Shipping, "departments">, rows: Record<string, RateDraft>): Shipping {
-  const out: Shipping["departments"] = {}
-  for (const [code, row] of Object.entries(rows)) {
-    const rate = amountOf(row.rate)
-    if (rate == null && row.ships) continue
-    out[code] = { rate, freeFrom: rate == null ? null : amountOf(row.freeFrom), ships: row.ships }
-  }
-  return { ...base, departments: out }
 }
 
 /** What the profile form checks before saving; the backend checks the same and has the last word. */

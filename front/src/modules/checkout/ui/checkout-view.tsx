@@ -84,10 +84,10 @@ export function CheckoutView({ legal, cancels, whatsapp }: { legal: { label: str
   const ship = !pickup && address ? quote?.shipping ?? null : null
   const noDelivery = Boolean(ship && !ship.ships)
   // each saved address with what delivering there would cost, to choose with the price in view (the total is the store's quote)
-  const payableGoods = priced ? priced.goods - priced.discount : cart.subtotal
   const priceAt = (state: string) => {
-    if (!options) return null
-    const q = shippingFor(options.shipping, state, payableGoods)
+    if (!options || !priced) return null
+    // a percent of the delivery is taken from the products without tax, after the coupon
+    const q = shippingFor(options.shipping, state, priced.goods - priced.discount, priced.goods - priced.discount - priced.tax)
     return !q.ships ? { text: "Sin envío aquí", tone: "bad" } : q.cost === 0 || quote?.freeShippingCoupon ? { text: "Envío gratis", tone: "good" } : { text: `Envío ${money(q.cost ?? 0)}`, tone: "info" }
   }
 

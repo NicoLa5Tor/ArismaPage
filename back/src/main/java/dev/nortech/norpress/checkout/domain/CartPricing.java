@@ -68,6 +68,8 @@ public record CartPricing(List<Line> lines, BigDecimal goods, BigDecimal discoun
 
     /** What the shopper pays for the products, after the coupon: the value delivery rules look at. */
     public BigDecimal payableGoods() { return goods.subtract(discount); }
+    /** The same products without tax, after the coupon: what a delivery percent is taken from. */
+    public BigDecimal payableNet() { return subtotalNet.subtract(discountNet); }
 
     /** The first reason this cart cannot become an order as it is, or null when it can. */
     public String firstProblem() {

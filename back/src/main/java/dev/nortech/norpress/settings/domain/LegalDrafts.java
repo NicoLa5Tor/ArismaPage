@@ -58,8 +58,15 @@ public final class LegalDrafts {
         return d.page();
     }
 
-    private static String joined(java.util.List<String> names) {
-        return names.size() == 1 ? names.get(0) : String.join(", ", names.subList(0, names.size() - 1)) + " ni " + names.get(names.size() - 1);
+    private static String joined(java.util.List<String> names) { return listed(names, " ni "); }
+    private static String listed(java.util.List<String> names, String last) {
+        return names.size() == 1 ? names.get(0) : String.join(", ", names.subList(0, names.size() - 1)) + last + names.get(names.size() - 1);
+    }
+    /** "$10.000 más el 15 % del valor de los productos sin IVA. Gratis en compras desde $150.000." */
+    private static String price(BigDecimal rate, BigDecimal percent, BigDecimal freeFrom) {
+        String share = percent == null || percent.signum() == 0 ? "" : "el " + percent.toPlainString().replace('.', ',') + " % del valor de los productos sin IVA";
+        String amount = share.isEmpty() ? pesos(rate) : rate.signum() == 0 ? share : pesos(rate) + " más " + share;
+        return amount + (freeFrom == null ? "." : ". Gratis en compras desde " + pesos(freeFrom) + ".");
     }
     static LegalPages.LegalPage shipping(Facts f) {
         var s = f.shipping();
@@ -68,18 +75,23 @@ public final class LegalDrafts {
         d.h("Costos");
         var costs = new ArrayList<String>();
         var closed = new ArrayList<String>();
+        // departments that pay the same are named together: "Envío a Chocó, Guainía y Vaupés: $80.000 más el 30 % ..."
+        var byPrice = new java.util.LinkedHashMap<String, List<String>>();
         s.departments().forEach((code, r) -> {
             String name = dev.nortech.norpress.shared.domain.Departments.name(code).orElse(code);
             if (!r.ships()) closed.add(name);
-            else if (r.rate() != null) costs.add("Envío a " + name + ": " + pesos(r.rate()) + (r.freeFrom() == null ? "." : ". Gratis en compras desde " + pesos(r.freeFrom()) + "."));
+            else if (r.rate() != null) byPrice.computeIfAbsent(price(r.rate(), r.percent(), r.freeFrom()), k -> new ArrayList<>()).add(name);
         });
-        String general = pesos(s.generalRate()) + (s.generalFreeFrom() == null ? "." : ". Gratis en compras desde " + pesos(s.generalFreeFrom()) + ".");
+        byPrice.forEach((price, names) -> costs.add("Envío a " + listed(names, " y ") + ": " + price));
+        String general = price(s.generalRate(), s.generalPercent(), s.generalFreeFrom());
         costs.add(costs.isEmpty() ? "Envío a cualquier departamento: " + general : "Envío a los demás departamentos: " + general);
         if (!closed.isEmpty()) costs.add("Por ahora no hacemos envíos a " + joined(closed) + ".");
         if (s.pickup()) costs.add("Recoger en la tienda: sin costo" + (f.store().pickupLine().isEmpty() ? "." : ", en " + f.store().pickupLine() + "."));
         if (s.minimumOrder().signum() > 0) costs.add("La compra mínima es de " + pesos(s.minimumOrder()) + ".");
         d.list(costs.toArray(String[]::new));
-        d.p("Los valores incluyen IVA.");
+        d.p(byPrice.keySet().stream().anyMatch(p -> p.contains(" %")) || s.generalPercent().signum() > 0
+            ? "Los valores de los productos incluyen IVA. Cuando el envío lleva un porcentaje, se calcula sobre el valor de los productos sin IVA, después de cualquier descuento, y el envío gratis se cuenta con el valor de los productos con IVA."
+            : "Los valores incluyen IVA.");
         d.h("Tiempos de entrega");
         d.p("Preparamos tu pedido cuando se confirma el pago. El tiempo de entrega depende de la ciudad y de la transportadora: te lo confirmamos al despachar.");
         d.h("Seguimiento");

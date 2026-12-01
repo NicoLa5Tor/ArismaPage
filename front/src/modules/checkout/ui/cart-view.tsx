@@ -77,7 +77,7 @@ export function CartView() {
           <CouponField code={cart.coupon} applied={Boolean(priced?.coupon)} discount={priced?.discount ?? 0} error={quote?.couponError ?? null} checking={checking} onApply={cart.setCoupon} />
           {failed && !quote && <p className="store-alert" role="alert">No pudimos revisar los precios. Revisa tu conexión.</p>}
           {priced?.blockers.map((blocker) => <p key={blocker} className="store-alert" role="alert">{blocker}. Agrega algo más para continuar.</p>)}
-          {missing > 0 && <p className="order-summary-tip"><Truck size={18} weight="fill" aria-hidden="true" /> Te faltan {money(missing)} para el envío gratis a {ship?.name}.</p>}
+          {missing > 0 && <p className="order-summary-tip"><Truck size={18} weight="fill" aria-hidden="true" /> Te faltan {money(missing)} para el envío gratis a {ship?.name.replace(/\.$/, "")}.</p>}
           {blocked ? <span className="button-primary is-disabled" aria-disabled="true">Finalizar compra</span> : <Link href="/checkout" className="button-primary">Finalizar compra <ArrowRight size={18} weight="bold" aria-hidden="true" /></Link>}
           <Link href="/productos" className="cart-view">Seguir comprando</Link>
         </aside>

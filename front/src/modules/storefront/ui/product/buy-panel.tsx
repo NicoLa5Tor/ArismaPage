@@ -10,6 +10,7 @@ import { type ProductDetail, availabilityLabel, canBuy, currentPrice } from "../
 import { AddToCartButton } from "./add-to-cart-button"
 import { useWhatsapp } from "../../../shared/ui/store-profile"
 import { useQuoteLink } from "../quote-link"
+import { ShippingEstimate } from "../../../checkout/ui/shipping-estimate"
 
 /** Price, availability and the two ways to get the product: add it to the cart or ask for it on WhatsApp. */
 export function BuyPanel({ detail }: { detail: ProductDetail }) {
@@ -77,6 +78,8 @@ export function BuyPanel({ detail }: { detail: ProductDetail }) {
         )}
         {!buyable && !sections.whatsapp && <p className="buy-unavailable">Este producto no se puede comprar por la página en este momento.</p>}
       </div>
+
+      {buyable && <ShippingEstimate variant="product" lines={[{ productId: product.id, quantity }]} />}
 
       {buyable && (
         <div className="buy-bar" data-shown={pinned} aria-hidden={!pinned} inert={!pinned || undefined}>

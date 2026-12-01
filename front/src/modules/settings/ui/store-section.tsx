@@ -10,7 +10,7 @@ import type { SettingsPort } from "../application/settings-port"
 import { type CheckoutRules, type Conversations, type Profile, type Shipping, type StoreSettings, profileError, shippingError } from "../domain/settings"
 import { departments } from "../../shared/domain/colombia"
 import { MailPanel } from "./mail-panel"
-import { ShippingRatesCard } from "./shipping-rates-card"
+import { ShippingTariffsCard } from "./shipping-tariffs-card"
 import { PaymentsPanel } from "./payments-panel"
 import { TrackingSettingsCard } from "../../fulfillment/ui/tracking"
 import { CarriersCard } from "../../fulfillment/ui/carriers-card"
@@ -78,7 +78,7 @@ function ProfileCard({ initial }: { initial: Profile }) {
   </Card>
 }
 
-/** Pickup, the smallest order and the time to pay. The prices by department live in ShippingRatesCard; both save the same rules. */
+/** Pickup, the smallest order and the time to pay. The prices by department live in ShippingTariffsCard; both save the same rules. */
 function ShippingCard({ saved, onSaved, rules, profile }: { saved: Shipping; onSaved: (value: Shipping) => void; rules: CheckoutRules; profile: Profile }) {
   const api = useSettings()
   const { csrf, notify } = useSession()
@@ -114,7 +114,7 @@ function ShippingCard({ saved, onSaved, rules, profile }: { saved: Shipping; onS
 function ShippingTab({ initial, rules, profile }: { initial: Shipping; rules: CheckoutRules; profile: Profile }) {
   const [saved, setSaved] = useState(initial)
   return <div className="grid gap-4">
-    <ShippingRatesCard saved={saved} onSaved={setSaved} storeState={profile.localState} />
+    <ShippingTariffsCard saved={saved} onSaved={setSaved} storeState={profile.localState} />
     <ShippingCard saved={saved} onSaved={setSaved} rules={rules} profile={profile} />
     <CarriersCard /><TrackingSettingsCard />
   </div>

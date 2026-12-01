@@ -7,6 +7,7 @@ import { ArrowRight, ShoppingBag, X } from "@phosphor-icons/react"
 import { formatMoney } from "../domain/cart"
 import { useCart } from "./cart-context"
 import { CartLines } from "./cart-lines"
+import { ShippingEstimate } from "../../checkout/ui/shipping-estimate"
 import { useScrollLock } from "../../shared/ui/scroll-lock"
 
 const ease = [0.22, 1, 0.36, 1] as const
@@ -16,7 +17,7 @@ const ease = [0.22, 1, 0.36, 1] as const
  * whatever opened it, Escape and the backdrop close it, and the page behind does not scroll.
  */
 export function CartDrawer() {
-  const { open, setOpen, lines, count, subtotal } = useCart()
+  const { open, setOpen, lines, count, subtotal, coupon } = useCart()
   const reduce = useReducedMotion()
   const panel = useRef<HTMLDivElement>(null)
   const opener = useRef<HTMLElement | null>(null)
@@ -64,7 +65,8 @@ export function CartDrawer() {
                 <div className="cart-drawer-body"><CartLines onNavigate={close} /></div>
                 <footer className="cart-drawer-foot">
                   <div className="cart-total"><span>Subtotal</span><strong>{formatMoney(subtotal)}</strong></div>
-                  <p className="cart-note">IVA incluido. El envío se calcula en el siguiente paso.</p>
+                  <ShippingEstimate variant="drawer" lines={lines.map((l) => ({ productId: l.productId, quantity: l.quantity }))} coupon={coupon} />
+                  <p className="cart-note">IVA incluido. Al pagar se calcula con tu dirección.</p>
                   <Link href="/checkout" className="button-primary cart-checkout" onClick={close}>Finalizar compra <ArrowRight size={18} weight="bold" aria-hidden="true" /></Link>
                   <Link href="/carrito" className="cart-view" onClick={close}>Ver el carrito completo</Link>
                 </footer>

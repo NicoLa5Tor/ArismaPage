@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class LegalDraftsTest {
     static final StoreProfile STORE = StoreProfileTest.shop("Medellín", "CO-ANT");
-    static final Shipping SHIPPING = new Shipping(new BigDecimal("15000"), null, Map.of("CO-ANT", new Shipping.Rate(new BigDecimal("9000"), new BigDecimal("150000"), true), "CO-SAP", new Shipping.Rate(null, null, false)), true, new BigDecimal("50000"));
+    static final Shipping SHIPPING = new Shipping(new BigDecimal("15000"), null, null, Map.of("CO-ANT", new Shipping.Rate(new BigDecimal("9000"), null, new BigDecimal("150000"), true), "CO-SAP", new Shipping.Rate(null, null, null, false)), true, new BigDecimal("50000"));
 
     static String text(LegalPages.LegalPage page) {
         var out = new StringBuilder(page.title());
@@ -32,9 +32,19 @@ class LegalDraftsTest {
         assertTrue(t.contains("Envío a Antioquia: $ 9.000. Gratis en compras desde $ 150.000."));
         assertTrue(t.contains("Envío a los demás departamentos: $ 15.000.") && t.contains("no hacemos envíos a San Andrés y Providencia"));
         assertTrue(t.contains("$ 15.000") && t.contains("$ 50.000") && t.contains("Recoger en la tienda"));
-        String never = text(LegalDrafts.draft("shipping", new LegalDrafts.Facts(STORE, new Shipping(new BigDecimal("15000"), null, Map.of(), false, BigDecimal.ZERO), CheckoutRules.DEFAULT, "")));
+        String never = text(LegalDrafts.draft("shipping", new LegalDrafts.Facts(STORE, new Shipping(new BigDecimal("15000"), null, null, Map.of(), false, BigDecimal.ZERO), CheckoutRules.DEFAULT, "")));
         assertFalse(never.contains("Gratis") || never.contains("Recoger") || never.contains("compra mínima") || never.contains("no hacemos"));
         assertTrue(never.contains("Envío a cualquier departamento: $ 15.000."));
+    }
+    @Test void shippingPolicyExplainsPercentsAndNamesDepartmentsThatPayTheSame() {
+        var rules = new Shipping(new BigDecimal("20000"), new BigDecimal("15"), null, Map.of(
+            "CO-DC", new Shipping.Rate(BigDecimal.ZERO, new BigDecimal("15"), new BigDecimal("150000"), true),
+            "CO-CHO", new Shipping.Rate(new BigDecimal("80000"), new BigDecimal("30"), null, true),
+            "CO-VAU", new Shipping.Rate(new BigDecimal("80000"), new BigDecimal("30"), null, true)), false, BigDecimal.ZERO);
+        String t = text(LegalDrafts.draft("shipping", new LegalDrafts.Facts(STORE, rules, CheckoutRules.DEFAULT, "")));
+        assertTrue(t.contains("Envío a Chocó y Vaupés: $ 80.000 más el 30 % del valor de los productos sin IVA."), t);
+        assertTrue(t.contains("Envío a Bogotá, D. C.: el 15 % del valor de los productos sin IVA. Gratis en compras desde $ 150.000."), t);
+        assertTrue(t.contains("Envío a los demás departamentos: $ 20.000 más el 15 %") && t.contains("después de cualquier descuento"));
     }
     @Test void everyKindHasADraftThatIsAValidPage() {
         for (String kind : LegalPages.KINDS) {

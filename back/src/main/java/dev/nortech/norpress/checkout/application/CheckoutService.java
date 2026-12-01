@@ -83,7 +83,7 @@ public class CheckoutService {
             if (!rules.pickup()) throw new IllegalArgumentException("La recogida en tienda no está disponible");
             cart = cart.withShipping(delivery, BigDecimal.ZERO);
         } else if (delivery == Delivery.HOME && state != null && !state.isBlank()) {
-            shipping = rules.quote(state, cart.payableGoods());
+            shipping = rules.quote(state, cart.payableGoods(), cart.payableNet());
             // no deliveries there: the cart stays priced without delivery and the order is refused (see place)
             if (shipping.ships()) cart = cart.withShipping(delivery, freeShipping ? BigDecimal.ZERO : shipping.cost());
         }
