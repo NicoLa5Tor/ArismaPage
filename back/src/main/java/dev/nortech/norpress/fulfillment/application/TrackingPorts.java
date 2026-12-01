@@ -10,7 +10,7 @@ import java.util.*;
 public final class TrackingPorts {
     private TrackingPorts() {}
 
-    /** A tracking number as the provider wants it; carrierKey null lets the provider detect the carrier. */
+    /** A tracking number as the provider wants it, with the carrier's code in the provider. */
     public record Parcel(String number, Integer carrierKey) {}
     /** Outcome of starting to follow one number. quotaExhausted: the provider's own account ran out. */
     public record Registration(String number, boolean accepted, String error, boolean quotaExhausted) {}
@@ -57,8 +57,11 @@ public final class TrackingPorts {
         Optional<Followed> followed(UUID orderId);
         /** The followed shipment with that number, for a push from the provider. */
         Optional<Followed> followedByNumber(String number);
-        /** Stores the stage (null keeps the current one) and the movements not seen before; marks it as looked at. */
-        void report(UUID shipmentId, TrackingStage stage, List<TrackingEvent> events);
+        /**
+         * Stores the stage (null keeps the current one) and the movements not seen before; marks it as looked at.
+         * Returns the stage it had before (null when it had none).
+         */
+        TrackingStage report(UUID shipmentId, TrackingStage stage, List<TrackingEvent> events);
         /** Shipments that are no longer on their way stop being followed. */
         int finishClosed();
     }

@@ -28,7 +28,8 @@ public class FulfillmentService {
 
     /**
      * How a carrier shipment leaves: `carrierCode` is one of the store's carriers (null: a name typed by hand in
-     * details) and `follow` asks to follow the guide automatically instead of giving the shopper only the link.
+     * details) and `follow` asks to follow the guide automatically instead of giving the shopper only the link. It is
+     * honoured only for a carrier of the list that the tracking provider follows.
      */
     public record Dispatch(String carrierCode, boolean follow) {}
 
@@ -44,19 +45,22 @@ public class FulfillmentService {
         var before = locked.shipment();
         var given = details == null ? Shipment.Details.none() : details;
         String carrierCode = null;
+        boolean follow = false;
         if (next == FulfillmentStatus.SHIPPED && before.method() == DeliveryMethod.CARRIER) {
             // a carrier of the list is stored by its name; the number is stored as carriers print it
             var carrier = dispatch != null && dispatch.carrierCode() != null && !dispatch.carrierCode().isBlank()
                 ? carriers.find(dispatch.carrierCode()).filter(dev.nortech.norpress.fulfillment.domain.Carrier::active).orElseThrow(() -> new IllegalArgumentException("Elige una transportadora de la lista"))
                 : carriers.match(given.carrier()).orElse(null);
             carrierCode = carrier == null ? null : carrier.code();
+            // only guides the tracking provider can follow are followed; the rest go out with the carrier's link
+            follow = carrier != null && carrier.followable() && (dispatch == null || dispatch.follow());
             String number = given.trackingCode() == null || given.trackingCode().isBlank() ? before.trackingCode() : given.trackingCode();
             given = new Shipment.Details(carrier != null ? carrier.name() : given.carrier(), number == null ? null : dev.nortech.norpress.fulfillment.domain.Carrier.normalizeNumber(number),
                 given.courierUserId(), given.courierName(), given.recipientName(), given.reason());
         }
         var after = before.move(next, given, locked.order(), clock.instant());
         shipments.save(after, actor);
-        if (next == FulfillmentStatus.SHIPPED && before.method() == DeliveryMethod.CARRIER) shipments.setCarrier(after.id(), carrierCode, dispatch == null || dispatch.follow());
+        if (next == FulfillmentStatus.SHIPPED && before.method() == DeliveryMethod.CARRIER) shipments.setCarrier(after.id(), carrierCode, follow);
         shipments.recordEvent(after.id(), before.status(), next, actor, describe(after, note));
         if (next == FulfillmentStatus.DELIVERED) orders.completeOnDelivery(orderId, actor);
         moved.fire(new ShipmentMoved(orderId, next, after.carrier(), after.trackingCode(), after.method() == DeliveryMethod.PICKUP, tell));

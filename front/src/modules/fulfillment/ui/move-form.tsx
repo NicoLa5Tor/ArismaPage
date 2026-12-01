@@ -35,15 +35,19 @@ function CarrierFields({ d, setD, tried, current }: { d: MoveDetails; setD: (fn:
 
   const other = d.carrierCode === OTHER
   const chosen = carriers?.find(c => c.code === d.carrierCode) ?? null
-  const canFollow = Boolean(tracking?.enabled && tracking.ready && tracking.remaining > 0)
-  const followWhy = !tracking ? "" : !tracking.ready ? "El servidor aún no tiene la llave de 17TRACK." : !tracking.enabled ? "El seguimiento automático está apagado (Tienda → Envíos)." : tracking.remaining <= 0 ? `Ya se usaron los ${tracking.limit} envíos con seguimiento de este mes.` : `Quedan ${tracking.remaining} de ${tracking.limit} este mes.`
+  const trackingOn = Boolean(tracking?.enabled && tracking.ready && tracking.remaining > 0)
+  // 17TRACK only follows the carriers of the list that have its code (it does not follow Servientrega Colombia, for one)
+  const carrierFollowed = Boolean(chosen?.trackingKey)
+  const canFollow = trackingOn && carrierFollowed
+  const followWhy = !tracking ? "" : chosen && !carrierFollowed ? `17TRACK no sigue guías de ${chosen.name}: el cliente recibe el enlace de su página.` : other ? "Solo se siguen las transportadoras de la lista que 17TRACK atiende." : !tracking.ready ? "El servidor aún no tiene la llave de 17TRACK." : !tracking.enabled ? "El seguimiento automático está apagado (Tienda → Envíos)." : tracking.remaining <= 0 ? `Ya se usaron los ${tracking.limit} envíos con seguimiento de este mes.` : `Quedan ${tracking.remaining} de ${tracking.limit} este mes.`
   const follow = canFollow && d.follow !== false
   const number = normalizeNumber(d.trackingCode ?? "")
   const numberProblem = numberError(d.trackingCode ?? "")
   const link = chosen && !numberProblem ? linkFor(chosen, number) : null
 
-  // without automatic tracking available, the guide goes with its link
-  useEffect(() => { if (tracking && !canFollow && d.follow !== false) setD(x => ({ ...x, follow: false })) }, [tracking, canFollow, d.follow, setD])
+  // without automatic tracking available, the guide goes with its link (a carrier 17TRACK does not follow only turns it
+  // off while it is the chosen one, so going back to another carrier keeps the team's choice)
+  useEffect(() => { if (tracking && !trackingOn && d.follow !== false) setD(x => ({ ...x, follow: false })) }, [tracking, trackingOn, d.follow, setD])
 
   return <div className="grid gap-4">
     <fieldset className="ship-carriers"><legend className="glass-label">Transportadora</legend>

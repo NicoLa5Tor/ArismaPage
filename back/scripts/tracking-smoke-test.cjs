@@ -58,16 +58,21 @@ async function main() {
   // a paid order shipped with Inter Rapidísimo
   await call('PUT', '/admin/settings/payments/manual/live', { ...A, body: { config: { instructions: 'Transfiere a la cuenta que te enviamos.' }, secrets: {} } })
   ok((await call('PUT', '/admin/settings/payments', { ...A, body: { active: 'manual', mode: 'live' } })).status === 200, 'se activa la transferencia')
-  const buyer = { firstName: 'Prueba', lastName: 'Envío', email: shopperEmail, phone: '3001234567', documentType: 'CC', documentNumber: '1020304050', company: '', pickup: false, address: 'Calle 1 # 2-3', addressDetail: '', city: 'Medellín', state: 'CO-ANT', note: '' }
-  const placed = await call('POST', '/public/checkout/orders', { body: { lines: [{ productId: product.id, quantity: 1 }], buyer, acceptsTerms: true } })
+  // a shopper with an account and a saved address (buying needs an account)
+  const reg = await call('POST', '/shop/session/register', { body: { name: 'Prueba Envío', email: shopperEmail, password: 'clave-de-prueba-' + tag, acceptsPrivacy: true } })
+  ok(reg.status === 200, 'se crea la cuenta del cliente')
+  const S = { cookie: reg.cookie, csrf: reg.json.csrf }
+  const address = await call('POST', '/shop/account/addresses', { ...S, body: { label: 'casa', recipient: 'Prueba Envío', phone: '3001234567', state: 'CO-DC', city: 'Bogotá', neighborhood: 'Chapinero', street: 'Calle 1 # 2-3', detail: '', instructions: '', makeDefault: true } })
+  const contact = { firstName: 'Prueba', lastName: 'Envío', phone: '3001234567', documentType: 'CC', documentNumber: '1020304050', company: '' }
+  const placed = await call('POST', '/public/checkout/orders', { cookie: S.cookie, body: { lines: [{ productId: product.id, quantity: 1 }], contact, pickup: false, addressId: address.json.id, note: '', acceptsTerms: true } })
   number = placed.json && placed.json.number
-  ok(placed.status === 201, 'se crea el pedido ' + number)
+  ok(placed.status === 201, 'se crea el pedido ' + (number ?? placed.text))
   const orderId = (await db.query('SELECT id FROM sales_order WHERE number=$1', [number])).rows[0].id
   ok((await call('POST', `/admin/orders/${orderId}/payment`, { ...A, body: { reference: 'TRF-' + tag } })).status === 200, 'se registra el pago')
   const shipped = await call('POST', `/admin/orders/${orderId}/shipment/status`, { ...A, body: { status: 'shipped', carrier: 'Interrapidísimo', trackingCode: guide } })
   ok(shipped.status === 200 && shipped.json.status === 'shipped' && shipped.json.tracking === null, 'se despacha con guía y aún no se sigue')
   const mail = (await db.query("SELECT body_html FROM mail_outbox WHERE recipient=$1 AND kind='pedido_despachado'", [shopperEmail])).rows[0]
-  ok(mail && mail.body_html.includes('https://www.interrapidisimo.com/') && mail.body_html.includes(guide), 'el correo de despacho trae el enlace de Inter y la guía')
+  ok(mail && mail.body_html.includes('interrapidisimo.com') && mail.body_html.includes(guide), 'el correo de despacho trae el enlace de Inter y la guía')
 
   const off = await call('POST', `/admin/orders/${orderId}/shipment/tracking`, A)
   ok(off.status === 400 && off.json.error.includes('apagado'), 'con el seguimiento apagado no se consulta')
@@ -82,11 +87,27 @@ async function main() {
   ok(used.json.used >= 1 && used.json.remaining === used.json.limit - used.json.used, 'el envío cuenta en el mes')
 
   const keyRow = (await db.query('SELECT o.number FROM sales_order o WHERE o.id=$1', [orderId])).rows[0]
-  const pub = await call('GET', `/public/orders/${keyRow.number}?clave=${placed.json.key}`)
+  const pub = await call("GET", `/shop/orders/${keyRow.number}`, S)
   ok(pub.status === 200 && pub.json.tracking.stage === 'in_transit' && pub.json.tracking.events[0].description === 'En centro de distribución', 'el cliente ve el paso a paso en su pedido')
 
   const again = await call('POST', `/admin/orders/${orderId}/shipment/tracking`, A)
   ok(again.json.tracking.events.length === 2 && fake.registered.length === 1, 'consultar otra vez no duplica movimientos ni registra de nuevo')
+
+  // the carrier could not deliver: the shopper (and the store's inbox, when it has one) hear of it once
+  fake.status = 'DeliveryFailure'
+  fake.events = [{ time_utc: '2026-11-14T15:00:00Z', description: 'Destinatario ausente', location: 'MEDELLIN' }, ...fake.events]
+  const failed = await call('POST', `/admin/orders/${orderId}/shipment/tracking`, A)
+  ok(failed.json.tracking.stage === 'attempt_failed', 'la transportadora reporta un intento fallido')
+  const notice = (await db.query("SELECT subject, body_html FROM mail_outbox WHERE recipient=$1 AND kind='novedad_envio'", [shopperEmail])).rows
+  ok(notice.length === 1 && notice[0].body_html.includes('Destinatario ausente'), 'al cliente le llega el correo con el último movimiento: ' + (notice[0] && notice[0].subject))
+  const inbox = (await db.query("SELECT value->>'storeInbox' AS inbox FROM store_setting WHERE key='mail'")).rows[0]
+  if (inbox && inbox.inbox) {
+    const team = (await db.query("SELECT count(*)::int AS n FROM mail_outbox WHERE recipient=$1 AND kind='aviso_tienda' AND subject LIKE $2", [inbox.inbox, `Pedido #${number}: intento%`])).rows[0].n
+    ok(team === 1, 'y al buzón de la tienda le llega el aviso')
+    await db.query("DELETE FROM mail_outbox WHERE recipient=$1 AND kind='aviso_tienda' AND subject LIKE $2", [inbox.inbox, `Pedido #${number}:%`])
+  }
+  await call('POST', `/admin/orders/${orderId}/shipment/tracking`, A)
+  ok((await db.query("SELECT count(*)::int AS n FROM mail_outbox WHERE recipient=$1 AND kind='novedad_envio'", [shopperEmail])).rows[0].n === 1, 'consultar otra vez en la misma etapa no repite el correo')
 
   fake.status = 'Delivered'
   fake.events = [{ time_utc: '2026-11-14T16:00:00Z', description: 'Entregado', location: 'MEDELLIN' }, ...fake.events]

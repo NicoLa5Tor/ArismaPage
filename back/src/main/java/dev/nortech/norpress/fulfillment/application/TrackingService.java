@@ -38,6 +38,7 @@ public class TrackingService {
     @Inject TrackingRepository tracking;
     @Inject StoreSettingsService settings;
     @Inject FulfillmentService fulfillment;
+    @Inject jakarta.enterprise.event.Event<TrackingAlert> alerts;
     Clock clock = Clock.systemUTC();
 
     public Status status() {
@@ -100,9 +101,12 @@ public class TrackingService {
         var keys = new HashMap<String, Integer>();
         var parcels = new ArrayList<Parcel>();
         for (var p : pending) {
-            Integer key = carriers.match(p.carrier()).map(Carrier::trackingKey).orElse(null);
+            // a carrier the provider does not follow would only spend the quota on a guide it rejects
+            Integer key = carriers.match(p.carrier()).filter(Carrier::followable).map(Carrier::trackingKey).orElse(null);
+            if (key == null) continue;
             byNumber.put(p.number(), p); keys.put(p.number(), key); parcels.add(new Parcel(p.number(), key));
         }
+        if (parcels.isEmpty()) return;
         List<Registration> results;
         try { results = provider.register(parcels); } catch (RuntimeException e) { LOG.log(Level.WARNING, "No se pudieron registrar guías en el servicio de seguimiento", e); return; }
         for (var r : results) {
@@ -125,9 +129,7 @@ public class TrackingService {
             var f = byNumber.get(r.number());
             if (f == null) continue;
             seen.add(r.number());
-            tracking.report(f.shipmentId(), r.stage(), r.events());
-            feed.publish(new ShipmentFeed.Change(f.orderId(), "tracking"));
-            if (r.stage() == TrackingStage.DELIVERED) deliver(f);
+            apply(f, r);
         }
         // numbers the carrier has not published yet keep their stage and wait for the next round
         for (var f : followed) if (!seen.contains(f.number())) tracking.report(f.shipmentId(), null, List.of());
@@ -139,11 +141,23 @@ public class TrackingService {
      * of it at once. A number the store does not follow is ignored.
      */
     public void onPush(Report report) {
-        tracking.followedByNumber(report.number()).ifPresent(f -> {
-            tracking.report(f.shipmentId(), report.stage(), report.events());
-            feed.publish(new ShipmentFeed.Change(f.orderId(), "tracking"));
-            if (report.stage() == TrackingStage.DELIVERED) deliver(f);
-        });
+        tracking.followedByNumber(report.number()).ifPresent(f -> apply(f, report));
+    }
+
+    /**
+     * Stores what the carrier says, tells the open screens, closes the order on delivery and, the first time the guide
+     * enters a stage someone has to act on, raises the alert (a later report in the same stage stays quiet).
+     */
+    private void apply(Followed f, Report r) {
+        TrackingStage before = tracking.report(f.shipmentId(), r.stage(), r.events());
+        feed.publish(new ShipmentFeed.Change(f.orderId(), "tracking"));
+        if (r.stage() == TrackingStage.DELIVERED) deliver(f);
+        else if (r.stage() != null && r.stage() != before && TrackingAlert.worth(r.stage())) {
+            String latest = r.events().stream().max(Comparator.comparing(TrackingEvent::at))
+                .map(e -> e.location().isEmpty() ? e.description() : e.description() + " (" + e.location() + ")").orElse("");
+            String carrier = carriers.match(f.carrier()).map(Carrier::name).orElse(f.carrier());
+            alerts.fire(new TrackingAlert(f.orderId(), r.stage(), carrier, f.number(), latest));
+        }
     }
 
     private void deliver(Followed f) {

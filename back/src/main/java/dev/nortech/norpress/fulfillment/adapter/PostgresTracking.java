@@ -12,8 +12,11 @@ import java.util.*;
 
 @ApplicationScoped
 public class PostgresTracking implements TrackingRepository {
-    /** Carrier shipments on their way whose current number is not followed yet. Older than 30 days are left alone. */
-    private static final String PENDING = "SELECT s.id AS shipment_id,s.order_id,s.carrier,s.tracking_code FROM shipment s LEFT JOIN shipment_tracking t ON t.shipment_id=s.id"
+    /**
+     * Carrier shipments on their way whose current number is not followed yet, of a carrier the provider follows.
+     * Older than 30 days are left alone.
+     */
+    private static final String PENDING = "SELECT s.id AS shipment_id,s.order_id,s.carrier,s.tracking_code FROM shipment s JOIN carrier c ON c.code=s.carrier_code AND c.tracking_key IS NOT NULL LEFT JOIN shipment_tracking t ON t.shipment_id=s.id"
         + " WHERE s.method='carrier' AND s.status='shipped' AND s.follow AND COALESCE(s.tracking_code,'')<>'' AND s.shipped_at>now()-interval '30 days' AND (t.shipment_id IS NULL OR t.number<>s.tracking_code)";
     private static final String FOLLOWED = "SELECT t.shipment_id,s.order_id,s.carrier,t.number,t.carrier_key FROM shipment_tracking t JOIN shipment s ON s.id=t.shipment_id"
         + " WHERE t.state='following' AND s.status IN ('shipped','failed') AND t.number=s.tracking_code";
@@ -52,14 +55,16 @@ public class PostgresTracking implements TrackingRepository {
         return new Followed((UUID) r.get("shipmentId"), (UUID) r.get("orderId"), (String) r.get("carrier"), (String) r.get("number"), r.get("carrierKey") == null ? null : ((Number) r.get("carrierKey")).intValue());
     }
 
-    public void report(UUID shipmentId, TrackingStage stage, List<TrackingEvent> events) {
+    public TrackingStage report(UUID shipmentId, TrackingStage stage, List<TrackingEvent> events) {
         String s = stage == null ? null : stage.db();
-        Jdbc.with(db, c -> {
+        return Jdbc.with(db, c -> {
+            // the stage before this report, so the service knows whether it changed
+            var before = Jdbc.one(c, "SELECT stage FROM shipment_tracking WHERE shipment_id=?", shipmentId).map(r -> (String) r.get("stage")).orElse(null);
             Jdbc.update(c, "UPDATE shipment_tracking SET checked_at=now(), changed_at=CASE WHEN ?::text IS NOT NULL AND stage IS DISTINCT FROM ?::text THEN now() ELSE changed_at END,"
                 + " stage=COALESCE(?::text,stage), state=CASE WHEN ?::text='delivered' THEN 'finished' ELSE state END WHERE shipment_id=?", s, s, s, s, shipmentId);
             for (var e : events) Jdbc.update(c, "INSERT INTO shipment_tracking_event(id,shipment_id,occurred_at,description,location) VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING",
                 UUID.randomUUID(), shipmentId, e.at(), e.description(), e.location());
-            return null;
+            return before == null ? null : TrackingStage.fromDb(before);
         });
     }
     public int finishClosed() {

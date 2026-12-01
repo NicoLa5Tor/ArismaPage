@@ -11,7 +11,8 @@ import java.util.regex.Pattern;
  * A carrier the store ships with, as the store keeps it (Tienda → Envíos). The team picks it when shipping and the
  * shopper gets its link: `linkTemplate` puts the number in the address where the carrier's page takes it ({guia});
  * otherwise `pageUrl` is the plain tracking page and the number is shown next to it. `trackingKey` is the carrier's
- * code in the tracking provider (17TRACK); null lets the provider detect it.
+ * code in the tracking provider (17TRACK); null means the provider does not follow this carrier, so its guides only
+ * get the link.
  */
 public record Carrier(String code, String name, List<String> aliases, Integer trackingKey, String linkTemplate, String pageUrl, String numberHint, boolean active, int position) {
     public static final String NUMBER_SLOT = "{guia}";
@@ -40,6 +41,9 @@ public record Carrier(String code, String name, List<String> aliases, Integer tr
         if (linkTemplate != null && number != null && !number.isBlank()) return linkTemplate.replace(NUMBER_SLOT, URLEncoder.encode(number.trim(), StandardCharsets.UTF_8));
         return pageUrl;
     }
+    /** The tracking provider follows this carrier's guides (it has the carrier's code). */
+    public boolean followable() { return trackingKey != null; }
+
     /** True when the link already opens the guide (no need to paste the number). */
     public boolean opensTheGuide() { return linkTemplate != null; }
 

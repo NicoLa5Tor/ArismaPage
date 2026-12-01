@@ -58,6 +58,17 @@ class FulfillmentServiceTest {
         service.move(id, FulfillmentStatus.SHIPPED, new Shipment.Details("Mensajería del Barrio", "MB-2024-001", null, null, null, null), null, null);
         assertEquals("Mensajería del Barrio", repo.byOrder.get(id).carrier());
         assertNull(repo.carrierCodes.get(repo.byOrder.get(id).id()));
+        assertEquals(false, repo.follows.get(repo.byOrder.get(id).id()), "a carrier off the list is never followed");
+    }
+    @Test void onlyCarriersTheProviderFollowsAreFollowed() {
+        var followed = order(DeliveryMethod.CARRIER, FulfillmentStatus.PACKED, PAID);
+        service.move(followed, FulfillmentStatus.SHIPPED, new Shipment.Details(null, "12345678901", null, null, null, null), new FulfillmentService.Dispatch("coordinadora", true), null, null);
+        assertEquals(true, repo.follows.get(repo.byOrder.get(followed).id()));
+        // 17TRACK does not follow Servientrega Colombia: asked to follow it, the guide goes out with the link only
+        var linkOnly = order(DeliveryMethod.CARRIER, FulfillmentStatus.PACKED, PAID);
+        service.move(linkOnly, FulfillmentStatus.SHIPPED, new Shipment.Details(null, "2104567890", null, null, null, null), new FulfillmentService.Dispatch("servientrega", true), null, null);
+        assertEquals("Servientrega", repo.byOrder.get(linkOnly).carrier());
+        assertEquals(false, repo.follows.get(repo.byOrder.get(linkOnly).id()));
     }
     @Test void theShopperLinkComesFromTheCarrier() {
         assertEquals("https://coordinadora.com/rastreo/rastreo-de-guia/detalle-de-rastreo-de-guia/?guia=12345678901", service.trackingLink("coordinadora", "12345678901"));

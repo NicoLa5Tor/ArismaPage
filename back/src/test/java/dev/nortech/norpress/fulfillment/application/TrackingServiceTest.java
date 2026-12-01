@@ -43,16 +43,26 @@ class TrackingServiceTest {
         public List<Followed> due(Duration every, int limit) { return following.values().stream().filter(f -> !looks.containsKey(f.shipmentId()) && stages.get(f.shipmentId()) != TrackingStage.DELIVERED).limit(limit).toList(); }
         public Optional<Followed> followedByNumber(String number) { return following.values().stream().filter(f -> f.number().equals(number)).findFirst(); }
         public Optional<Followed> followed(UUID orderId) { return following.values().stream().filter(f -> f.orderId().equals(orderId)).findFirst(); }
-        public void report(UUID id, TrackingStage stage, List<TrackingEvent> events) { if (stage != null) stages.put(id, stage); looks.merge(id, 1, Integer::sum); }
+        public TrackingStage report(UUID id, TrackingStage stage, List<TrackingEvent> events) { var before = stages.get(id); if (stage != null) stages.put(id, stage); looks.merge(id, 1, Integer::sum); return before; }
         public int finishClosed() { return 0; }
+    }
+    /** Collects fired alerts instead of notifying observers. */
+    static class Alerts implements jakarta.enterprise.event.Event<TrackingAlert> {
+        final List<TrackingAlert> fired = new ArrayList<>();
+        public void fire(TrackingAlert e) { fired.add(e); }
+        public <U extends TrackingAlert> java.util.concurrent.CompletionStage<U> fireAsync(U e) { fired.add(e); return java.util.concurrent.CompletableFuture.completedFuture(e); }
+        public <U extends TrackingAlert> java.util.concurrent.CompletionStage<U> fireAsync(U e, jakarta.enterprise.event.NotificationOptions o) { return fireAsync(e); }
+        public jakarta.enterprise.event.Event<TrackingAlert> select(java.lang.annotation.Annotation... q) { return this; }
+        public <U extends TrackingAlert> jakarta.enterprise.event.Event<U> select(Class<U> t, java.lang.annotation.Annotation... q) { throw new UnsupportedOperationException(); }
+        public <U extends TrackingAlert> jakarta.enterprise.event.Event<U> select(jakarta.enterprise.util.TypeLiteral<U> t, java.lang.annotation.Annotation... q) { throw new UnsupportedOperationException(); }
     }
     static class Delivered extends FulfillmentService { final List<UUID> orders = new ArrayList<>(); @Override public void moveAlone(UUID orderId, FulfillmentStatus next, String note, UUID actor) { orders.add(orderId); } }
 
     final TestCarriers.Catalog catalog = new TestCarriers.Catalog(); final TestCarriers.Feed feed = new TestCarriers.Feed();
-    Settings settings; Provider provider; Repo repo; Delivered fulfillment; TrackingService service; TrackingPlan plan = TrackingPlan.FREE;
+    Settings settings; Provider provider; Repo repo; Delivered fulfillment; Alerts alerts; TrackingService service; TrackingPlan plan = TrackingPlan.FREE;
     @BeforeEach void setUp() {
-        settings = new Settings(); provider = new Provider(); repo = new Repo(); fulfillment = new Delivered();
-        service = new TrackingService(); service.settings = settings; service.provider = provider; service.tracking = repo; service.fulfillment = fulfillment; service.carriers = catalog; service.feed = feed; service.account = () -> plan;
+        settings = new Settings(); provider = new Provider(); repo = new Repo(); fulfillment = new Delivered(); alerts = new Alerts();
+        service = new TrackingService(); service.settings = settings; service.provider = provider; service.tracking = repo; service.fulfillment = fulfillment; service.carriers = catalog; service.feed = feed; service.account = () -> plan; service.alerts = alerts;
         service.clock = Clock.fixed(Instant.parse("2026-11-13T15:00:00Z"), ZoneOffset.UTC);
     }
     Pending ship(String carrier, String number) { var p = new Pending(UUID.randomUUID(), UUID.randomUUID(), carrier, number); repo.waiting.add(p); return p; }
@@ -69,9 +79,10 @@ class TrackingServiceTest {
         assertFalse(service.status().ready());
     }
     @Test void registersWithTheCarrierCode() {
-        ship("INTER RAPIDISIMO", "240041234567"); ship("Transportes Juan", "999");
+        ship("INTER RAPIDISIMO", "240041234567"); ship("Transportes Juan", "999"); ship("Servientrega", "2104567890");
         service.sync();
-        assertEquals(List.of("240041234567@100491", "999@null"), provider.registered);
+        assertEquals(List.of("240041234567@100491"), provider.registered, "carriers 17TRACK does not follow are not registered");
+        assertEquals(1, repo.counted, "nor do they spend the month's quota");
     }
     @Test void freePlanStopsAtTenAMonth() {
         repo.countedBefore = 8;
@@ -137,6 +148,35 @@ class TrackingServiceTest {
         assertTrue(feed.published.stream().anyMatch(c -> c.orderId().equals(p.orderId()) && c.kind().equals("tracking")));
         service.onPush(new Report("NO-ES-NUESTRA", TrackingStage.DELIVERED, List.of()));
         assertTrue(fulfillment.orders.isEmpty(), "a number the store does not follow is ignored");
+    }
+    @Test void aFailedDeliveryRaisesOneAlertWithTheLatestMovement() {
+        var p = ship("Inter", "240041234567");
+        service.sync();
+        var older = new TrackingEvent(Instant.parse("2026-11-12T10:00:00Z"), "En reparto", "Bogotá");
+        var newest = new TrackingEvent(Instant.parse("2026-11-12T18:00:00Z"), "Destinatario ausente", "Bogotá");
+        service.onPush(new Report("240041234567", TrackingStage.ATTEMPT_FAILED, List.of(older, newest)));
+        assertEquals(List.of(new TrackingAlert(p.orderId(), TrackingStage.ATTEMPT_FAILED, "Inter Rapidísimo", "240041234567", "Destinatario ausente (Bogotá)")), alerts.fired);
+        assertTrue(alerts.fired.getFirst().forTheTeam());
+        // the same stage reported again (a poll, a repeated push) stays quiet
+        service.onPush(new Report("240041234567", TrackingStage.ATTEMPT_FAILED, List.of(newest)));
+        repo.looks.clear(); provider.reports.put("240041234567", new Report("240041234567", TrackingStage.ATTEMPT_FAILED, List.of()));
+        service.sync();
+        assertEquals(1, alerts.fired.size());
+    }
+    @Test void onlyStagesThatNeedSomeoneAlert() {
+        var p = ship("Coordinadora", "12345678901");
+        service.sync();
+        service.onPush(new Report("12345678901", TrackingStage.IN_TRANSIT, List.of()));
+        service.onPush(new Report("12345678901", TrackingStage.OUT_FOR_DELIVERY, List.of()));
+        assertTrue(alerts.fired.isEmpty());
+        service.onPush(new Report("12345678901", TrackingStage.PICKUP_READY, List.of()));
+        assertEquals(TrackingStage.PICKUP_READY, alerts.fired.getFirst().stage());
+        assertFalse(alerts.fired.getFirst().forTheTeam(), "waiting at the office is the shopper's errand");
+        service.onPush(new Report("12345678901", TrackingStage.EXCEPTION, List.of()));
+        assertEquals(2, alerts.fired.size());
+        service.onPush(new Report("12345678901", TrackingStage.DELIVERED, List.of()));
+        assertEquals(2, alerts.fired.size(), "delivered has its own email when the order closes");
+        assertEquals(List.of(p.orderId()), fulfillment.orders);
     }
     @Test void theStoreSavesItsOwnKeyOnlyWhen17trackAcceptsIt() {
         assertThrows(IllegalArgumentException.class, () -> service.saveKey("mala-llave", null));

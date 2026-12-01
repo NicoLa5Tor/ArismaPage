@@ -28,7 +28,7 @@ export function CarriersCard() {
         const link = linkFor(c, SAMPLE)
         return <li key={c.code} data-off={!c.active || undefined}>
           <div className="min-w-0 flex-1">
-            <p className="flex flex-wrap items-center gap-2"><strong>{c.name}</strong>{!c.active && <Badge tone="neutral">Oculta</Badge>}{c.linkTemplate ? <Badge tone="good">Abre la guía</Badge> : <Badge tone="neutral">Solo su página</Badge>}{c.trackingKey ? <Badge tone="info">17TRACK</Badge> : null}</p>
+            <p className="flex flex-wrap items-center gap-2"><strong>{c.name}</strong>{!c.active && <Badge tone="neutral">Oculta</Badge>}{c.linkTemplate ? <Badge tone="good">Abre la guía</Badge> : <Badge tone="neutral">Solo su página</Badge>}{c.trackingKey ? <Badge tone="info">17TRACK</Badge> : <Badge tone="neutral">Solo enlace</Badge>}</p>
             <p className="truncate text-xs text-stone-500">{c.linkTemplate ?? c.pageUrl ?? "Sin enlace"}</p>
           </div>
           {link && <a className="glass-chip" href={link} target="_blank" rel="noopener noreferrer" title="Abre el enlace con una guía de ejemplo"><ArrowSquareOut size={14} aria-hidden="true" />Probar</a>}
@@ -64,6 +64,10 @@ function CarrierForm({ initial, isNew, onDone, onCancel }: { initial: CarrierInf
     <label className="glass-label">Enlace que abre la guía (opcional)
       <input className="glass-field" value={c.linkTemplate ?? ""} onChange={e => set("linkTemplate", e.target.value || null)} placeholder={`https://…?guia=${NUMBER_SLOT}`} spellCheck={false} />
       <span className="text-xs text-stone-500">Si la página de la transportadora recibe el número en la dirección, ponlo con {NUMBER_SLOT} donde va el número. Búscalo rastreando una guía real y copiando la dirección que queda.</span>
+    </label>
+    <label className="glass-label">Código en 17TRACK (opcional)
+      <input className="glass-field" inputMode="numeric" value={c.trackingKey ?? ""} onChange={e => { const digits = e.target.value.replace(/\D/g, "").slice(0, 9); set("trackingKey", digits ? Number(digits) : null) }} placeholder="Ej. 100493" spellCheck={false} />
+      <span className="text-xs text-stone-500">Con él, la tienda sigue sus guías automáticamente. Déjalo vacío si 17TRACK no la sigue (como Servientrega Colombia): sus guías salen solo con el enlace.</span>
     </label>
     <label className="glass-label">Página de rastreo<input className="glass-field" value={c.pageUrl ?? ""} onChange={e => set("pageUrl", e.target.value || null)} placeholder="https://…" spellCheck={false} /></label>
     <div className="flex flex-wrap items-end gap-2">

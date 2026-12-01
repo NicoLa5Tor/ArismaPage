@@ -38,6 +38,9 @@ export function TrackingBlock({ orderId, shipment, onChange }: { orderId: string
       {stage && <span className="glass-badge" data-tone={stage.tone}>{stage.label}</span>}
     </div>
     {tracking?.state === "rejected" && <p className="glass-alert" role="alert">{tracking.error} Corrige la guía o la transportadora para volver a intentarlo.</p>}
+    {live && (tracking?.stage === "attempt_failed" || tracking?.stage === "exception") && <p className="glass-alert" role="alert">
+      {shipment.carrier ?? "La transportadora"} {tracking.stage === "attempt_failed" ? "intentó entregarlo y no pudo." : "reporta una novedad con este envío."}
+      {tracking.events[0]?.description ? ` Último movimiento: ${tracking.events[0].description.replace(/[.\s]+$/, "")}.` : ""} Revisa con la transportadora o con el cliente.</p>}
     {!tracking && live && <p className="text-xs text-stone-500">Aún no se sigue esta guía. Si el seguimiento automático está activo, empieza en la próxima ronda (cada media hora), o pulsa Actualizar.</p>}
     {tracking?.checkedAt && <p className="text-xs text-stone-500">Consultado {dateTime(tracking.checkedAt)}</p>}
     {tracking && tracking.events.length > 0 && <ol className="glass-timeline">

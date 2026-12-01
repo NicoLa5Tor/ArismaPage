@@ -45,6 +45,9 @@ public class NotificationService {
         String where = p.pickupLine().isBlank() ? "la tienda" : p.pickupLine();
         queue(() -> Templates.readyForPickup(brand(), to, name, number, where, String.join(" · ", p.hours()), link));
     }
+    public void deliveryUpdate(String to, String name, String number, String kind, String carrier, String tracking, String latest, String link) {
+        if (to != null && !to.isBlank()) queue(() -> Templates.deliveryUpdate(brand(), to, name, number, kind, carrier, tracking, latest, link));
+    }
     public void orderDelivered(String to, String name, String number, String link) { if (to != null && !to.isBlank()) queue(() -> Templates.orderDelivered(brand(), to, name, number, link)); }
     /**
      * Tells the store's team something about an order they have to look at, at the address set in the mail settings

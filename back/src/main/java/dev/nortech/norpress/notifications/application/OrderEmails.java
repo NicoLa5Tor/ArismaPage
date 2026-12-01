@@ -27,6 +27,23 @@ public class OrderEmails {
             default -> { }
         }
     }
+    /**
+     * The carrier reports a failed delivery or a problem: the team and the shopper hear of it. Waiting at the carrier's
+     * office: only the shopper, who has to go and get it.
+     */
+    void onTracking(@Observes dev.nortech.norpress.fulfillment.application.TrackingAlert alert) {
+        var order = orders.payable(alert.orderId()).orElse(null);
+        if (order == null) return;
+        String kind = switch (alert.stage()) { case ATTEMPT_FAILED -> "failed"; case PICKUP_READY -> "office"; default -> "problem"; };
+        String latest = alert.latest() == null || alert.latest().isBlank() ? "" : alert.latest().replaceAll("[.\s]+$", "");
+        if (alert.forTheTeam()) {
+            String what = "failed".equals(kind) ? "intento de entrega fallido" : "novedad con el envío";
+            notifications.storeAlert("Pedido #" + order.number() + ": " + what,
+                alert.carrier() + " reporta " + what + " en la guía " + alert.number() + " del pedido #" + order.number() + " (" + order.buyerName() + ")."
+                    + (latest.isEmpty() ? "" : " Último movimiento: " + latest + ".") + " Revisa con la transportadora o con el cliente.", alert.orderId());
+        }
+        if (!order.email().isBlank()) notifications.deliveryUpdate(order.email(), order.buyerName(), order.number(), kind, alert.carrier(), alert.number(), latest, link(order.number()));
+    }
     @org.eclipse.microprofile.config.inject.ConfigProperty(name = "norpress.public-url", defaultValue = "http://localhost:8000") String site;
     private String link(String number) { return site.replaceAll("/+$", "") + "/cuenta/pedidos/" + java.net.URLEncoder.encode(number, java.nio.charset.StandardCharsets.UTF_8); }
 }

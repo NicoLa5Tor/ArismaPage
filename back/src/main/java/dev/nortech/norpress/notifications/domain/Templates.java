@@ -68,6 +68,27 @@ public final class Templates {
             "Tu pedido #" + number + " ya fue entregado. Gracias por comprar en " + brand.name() + ".", List.of(), link == null ? null : "Ver mi pedido", link,
             "Si algo no llegó bien, responde este correo y te ayudamos.");
     }
+    /**
+     * The carrier reports something the shopper has to know about a guide on its way: it could not deliver (failed),
+     * there is a problem (problem) or it waits at one of its offices (office). latest: the carrier's newest movement.
+     */
+    public static Message deliveryUpdate(Brand brand, String to, String name, String number, String kind, String carrier, String tracking, String latest, String link) {
+        String who = carrier == null || carrier.isBlank() ? "la transportadora" : carrier;
+        String subject = switch (kind) {
+            case "failed" -> "No pudimos entregar tu pedido #" + number;
+            case "office" -> "Tu pedido #" + number + " te espera en " + who;
+            default -> "Novedad con el envío de tu pedido #" + number;
+        };
+        String intro = switch (kind) {
+            case "failed" -> who.substring(0, 1).toUpperCase() + who.substring(1) + " intentó entregar tu pedido #" + number + " y no pudo.";
+            case "office" -> "Tu pedido #" + number + " te espera en una oficina de " + who + ".";
+            default -> who.substring(0, 1).toUpperCase() + who.substring(1) + " reporta una novedad con el envío de tu pedido #" + number + ".";
+        } + (latest == null || latest.isBlank() ? "" : " Lo último que dice: " + latest + ".");
+        String note = "office".equals(kind)
+            ? "Lleva tu documento de identidad y el número de guía" + (tracking == null || tracking.isBlank() ? "" : ": " + tracking) + "."
+            : "Revisa el detalle en tu pedido o responde este correo y lo resolvemos contigo.";
+        return build(brand, "novedad_envio", to, subject, "Hola, " + first(name), intro, List.of(), link == null ? null : "Ver mi pedido", link, note);
+    }
     /** Something the store's team has to do, with a button to the order in the panel. */
     public static Message storeAlert(Brand brand, String to, String subject, String text, String panelLink) {
         return build(brand, "aviso_tienda", to, subject, "Aviso de la tienda", text, List.of(), panelLink == null ? null : "Abrir en el panel", panelLink, null);
