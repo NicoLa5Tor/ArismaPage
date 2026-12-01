@@ -14,4 +14,11 @@ export const httpSettings: SettingsPort = {
   saveMail: (value, password, csrf) => request("/settings/mail", json("PUT", { ...value, password }, csrf)),
   async sendTestMail(to, csrf) { return (await request<{ result: string }>("/mail/test", json("POST", { to }, csrf))).result },
   outbox: (limit, offset) => request(`/mail/outbox?${qs({ limit, offset })}`),
+  storage: () => request("/storage"),
+  saveStorage: (value, csrf) => request("/storage", json("PUT", value, csrf)),
+  copyToCloud: (csrf) => request("/storage/copy", { method: "POST", headers: { "X-CSRF-Token": csrf } }),
+  backups: () => request("/backups"),
+  saveBackups: (policy, csrf) => request("/backups", json("PUT", policy, csrf)),
+  backupNow: (csrf) => request("/backups/run", { method: "POST", headers: { "X-CSRF-Token": csrf } }),
+  backupFileUrl: (id) => `/api/arisma-admin/backups/${seg(id)}/file`,
 }

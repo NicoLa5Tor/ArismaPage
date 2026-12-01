@@ -12,10 +12,11 @@ import { departments } from "../../shared/domain/colombia"
 import { MailPanel } from "./mail-panel"
 import { ShippingTariffsCard } from "./shipping-tariffs-card"
 import { PaymentsPanel } from "./payments-panel"
+import { StoragePanel } from "./storage-panel"
 import { TrackingSettingsCard } from "../../fulfillment/ui/tracking"
 import { CarriersCard } from "../../fulfillment/ui/carriers-card"
 
-type Tab = "profile" | "payments" | "shipping" | "mail" | "talk" | "page"
+type Tab = "profile" | "payments" | "shipping" | "mail" | "files" | "talk" | "page"
 const useSettings = () => usePort<SettingsPort>("settings")
 const message = (e: unknown) => (e instanceof Error ? e.message : "No se pudo guardar")
 
@@ -166,11 +167,12 @@ export function StoreSection() {
   const state = useLoad(() => api.load(), [])
   const [tab, setTab] = useState<Tab>("profile")
   return <div className="glass-scroll">
-    <Tabs label="Ajustes de la tienda" value={tab} onChange={setTab} tabs={[{ id: "profile", label: "Perfil" }, { id: "payments", label: "Pagos" }, { id: "shipping", label: "Envíos" }, { id: "mail", label: "Correo" }, { id: "talk", label: "Conversaciones" }, { id: "page", label: "Página de producto" }]} />
+    <Tabs label="Ajustes de la tienda" value={tab} onChange={setTab} tabs={[{ id: "profile", label: "Perfil" }, { id: "payments", label: "Pagos" }, { id: "shipping", label: "Envíos" }, { id: "mail", label: "Correo" }, { id: "files", label: "Archivos y respaldos" }, { id: "talk", label: "Conversaciones" }, { id: "page", label: "Página de producto" }]} />
     <Async state={state} label="Cargando ajustes" rows={4}>{(data: StoreSettings) => <>
       <TabPanel active={tab === "profile"}><ProfileCard initial={data.store} /></TabPanel>
       <TabPanel active={tab === "payments"}><PaymentsPanel initial={data.payments} /></TabPanel>
       <TabPanel active={tab === "mail"}><MailPanel /></TabPanel>
+      <TabPanel active={tab === "files"}><StoragePanel /></TabPanel>
       <TabPanel active={tab === "shipping"}><ShippingTab initial={data.shipping} rules={data.checkout} profile={data.store} /></TabPanel>
       <TabPanel active={tab === "talk"}><TalkCard initial={data.conversations} shortName={data.store.shortName} /></TabPanel>
       <TabPanel active={tab === "page"}><PageCard initial={data.productPage} /></TabPanel>

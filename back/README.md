@@ -96,3 +96,35 @@ Prueba de punta a punta de la tienda (con el backend corriendo; deja la base com
 ```
 DATABASE_URL=postgres://<usuario>:<clave>@127.0.0.1:5433/<base> node scripts/store-smoke-test.cjs
 ```
+
+## Archivos en la nube (Cloudflare R2) y respaldos de la base
+
+Los archivos de la tienda (fotos, catálogos, facturas, documentos legales) se guardan en un almacenamiento S3. Mientras
+la tienda no configure el suyo, se usa el del servidor (`NORPRESS_S3_*`, MinIO). En **Ajustes → Archivos y respaldos**
+la tienda pone su Cloudflare R2 (ID de la cuenta, bucket, Access Key ID y Secret Access Key; el secreto se guarda
+cifrado con `NORPRESS_SECRETS_KEY`). Solo se guarda si se pudo escribir, leer y borrar un archivo de prueba. Con
+"Copiar mis archivos a la nube" el servidor copia todos los archivos, comprueba que estén todos y la tienda pasa a usar
+R2; el almacenamiento del servidor queda intacto como copia.
+
+En Cloudflare, una vez:
+1. Crear el bucket en R2 y un token de API de R2 con lectura y escritura **solo** sobre ese bucket.
+2. Proteger `respaldos/mensuales/` contra borrado (R2 → bucket → Settings → Bucket lock rules, prefijo
+   `respaldos/mensuales/`, unos 95 días).
+3. Guardar `NORPRESS_SECRETS_KEY` del servidor en un gestor de contraseñas: sin ella no se abren los respaldos ni las
+   credenciales guardadas.
+
+**Respaldos:** con la tienda ya en R2, el panel define diario o semanal, la hora (Bogotá), cuántos guardar y cuántos
+mensuales. Cada diez minutos el back mira si toca (`BackupJob`, hilo virtual; un candado de Postgres evita que dos
+servidores respalden a la vez). El respaldo es `pg_dump --format=custom`, cifrado con AES-256-GCM y la llave del
+servidor, en `respaldos/frecuentes/AAAA-MM-DD-HHmmss.dump.enc`; el primero de cada mes también en
+`respaldos/mensuales/AAAA-MM.dump.enc`. Después borra los más viejos que pasen del máximo. Si falla, lo reintenta a la
+hora (hasta tres veces) y avisa al buzón de la tienda. La imagen del back trae `pg_dump` 17; en local,
+`NORPRESS_BACKUPS_PG_DUMP` puede apuntar a otro programa que escriba el dump en su salida.
+
+**Restaurar** (a mano, nunca desde el panel):
+
+    NORPRESS_SECRETS_KEY=... node scripts/descifrar-respaldo.cjs 2026-12-01-030000.dump.enc respaldo.dump
+    createdb -U <usuario> norpress_restaurada
+    pg_restore --no-owner --no-privileges -U <usuario> -d norpress_restaurada respaldo.dump
+
+Restaura primero en una base aparte, revisa, y solo entonces cambia `DB_URL` del back a ella.

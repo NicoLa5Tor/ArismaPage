@@ -1,4 +1,5 @@
 import type { Profile, CheckoutRules, Conversations, CredentialsChange, Environment, GatewayCode, Mail, MailView, Outbox, Payments, Shipping, StoreSettings } from "../domain/settings"
+import type { BackupPolicy, BackupStatus, StorageInput, StorageStatus } from "../domain/storage"
 
 export interface SettingsPort {
   load(): Promise<StoreSettings>
@@ -17,4 +18,14 @@ export interface SettingsPort {
   saveMail(value: Mail, password: string, csrf: string): Promise<MailView>
   sendTestMail(to: string, csrf: string): Promise<string>
   outbox(limit: number, offset: number): Promise<Outbox>
+  storage(): Promise<StorageStatus>
+  /** Saved only when the storage accepted a test file with these details. A blank secret keeps the stored one. */
+  saveStorage(value: StorageInput, csrf: string): Promise<StorageStatus>
+  /** Copies every file to the cloud storage in the background; the store switches when all are there. */
+  copyToCloud(csrf: string): Promise<StorageStatus>
+  backups(): Promise<BackupStatus>
+  saveBackups(policy: BackupPolicy, csrf: string): Promise<BackupStatus>
+  backupNow(csrf: string): Promise<BackupStatus>
+  /** Where the browser downloads the encrypted copy. */
+  backupFileUrl(id: string): string
 }

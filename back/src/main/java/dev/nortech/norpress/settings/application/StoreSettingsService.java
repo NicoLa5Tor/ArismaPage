@@ -70,6 +70,25 @@ public class StoreSettingsService {
     }
     static final String TRACKING_SECRET_KEY = "tracking_secret";
 
+    /** The store's cloud storage (R2): address, bucket, key id and whether the store already uses it. */
+    public StorageSettings storage() { return StorageSettings.fromMap(settings.read(StorageSettings.KEY).orElse(null)); }
+    /** Its secret key, opened: for the storage adapter only. Null when none was saved. */
+    public String storageSecret() {
+        return settings.read(STORAGE_SECRET_KEY).map(m -> m.get("sealed")).map(Object::toString).map(vault::open).map(m -> m.get("secret")).filter(s -> !s.isBlank()).orElse(null);
+    }
+    /** Saves the storage; a null secret keeps the stored one. Whoever calls checks the connection first. */
+    @Transactional
+    public StorageSettings saveStorage(StorageSettings value, String secret, UUID actor) {
+        settings.write(StorageSettings.KEY, value.toMap(), actor);
+        if (secret != null) settings.write(STORAGE_SECRET_KEY, Map.of("sealed", vault.seal(Map.of("secret", secret))), actor);
+        return value;
+    }
+    static final String STORAGE_SECRET_KEY = "storage_secret";
+
+    /** When the database is backed up and how many copies stay. */
+    public BackupPolicy backups() { return BackupPolicy.fromMap(settings.read(BackupPolicy.KEY).orElse(null)); }
+    @Transactional public BackupPolicy save(BackupPolicy value, UUID actor) { settings.write(BackupPolicy.KEY, value.toMap(), actor); return value; }
+
     /** Credentials of a method in one environment, secrets opened: for the server side of a payment only. */
     public Gateway credentials(Gateway.Code code, boolean test) {
         boolean environment = code.hasEnvironments() && test;

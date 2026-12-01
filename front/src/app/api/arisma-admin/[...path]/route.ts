@@ -13,6 +13,9 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
     const result = new Headers({ "Cache-Control": "no-store" })
     const contentType = response.headers.get("content-type")
     if (contentType) result.set("content-type", contentType)
+    // a file the browser saves (a backup) keeps its name
+    const disposition = response.headers.get("content-disposition")
+    if (disposition) result.set("content-disposition", disposition)
     const retry = response.headers.get("retry-after")
     if (retry) result.set("retry-after", retry)
     for (const cookie of response.headers.getSetCookie()) result.append("set-cookie", cookie)
