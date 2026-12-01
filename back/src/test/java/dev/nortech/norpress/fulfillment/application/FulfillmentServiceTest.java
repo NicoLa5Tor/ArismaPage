@@ -64,10 +64,10 @@ class FulfillmentServiceTest {
         var followed = order(DeliveryMethod.CARRIER, FulfillmentStatus.PACKED, PAID);
         service.move(followed, FulfillmentStatus.SHIPPED, new Shipment.Details(null, "12345678901", null, null, null, null), new FulfillmentService.Dispatch("coordinadora", true), null, null);
         assertEquals(true, repo.follows.get(repo.byOrder.get(followed).id()));
-        // 17TRACK does not follow Servientrega Colombia: asked to follow it, the guide goes out with the link only
+        // 17TRACK does not follow Domina: asked to follow it, the guide goes out with the link only
         var linkOnly = order(DeliveryMethod.CARRIER, FulfillmentStatus.PACKED, PAID);
-        service.move(linkOnly, FulfillmentStatus.SHIPPED, new Shipment.Details(null, "2104567890", null, null, null, null), new FulfillmentService.Dispatch("servientrega", true), null, null);
-        assertEquals("Servientrega", repo.byOrder.get(linkOnly).carrier());
+        service.move(linkOnly, FulfillmentStatus.SHIPPED, new Shipment.Details(null, "2104567890", null, null, null, null), new FulfillmentService.Dispatch("domina", true), null, null);
+        assertEquals("Domina", repo.byOrder.get(linkOnly).carrier());
         assertEquals(false, repo.follows.get(repo.byOrder.get(linkOnly).id()));
     }
     @Test void theShopperLinkComesFromTheCarrier() {

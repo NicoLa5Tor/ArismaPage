@@ -67,7 +67,7 @@ function CarrierForm({ initial, isNew, onDone, onCancel }: { initial: CarrierInf
     </label>
     <label className="glass-label">Código en 17TRACK (opcional)
       <input className="glass-field" inputMode="numeric" value={c.trackingKey ?? ""} onChange={e => { const digits = e.target.value.replace(/\D/g, "").slice(0, 9); set("trackingKey", digits ? Number(digits) : null) }} placeholder="Ej. 100493" spellCheck={false} />
-      <span className="text-xs text-stone-500">Con él, la tienda sigue sus guías automáticamente. Déjalo vacío si 17TRACK no la sigue (como Servientrega Colombia): sus guías salen solo con el enlace.</span>
+      <span className="text-xs text-stone-500">Con él, la tienda sigue sus guías automáticamente. Déjalo vacío si 17TRACK no la sigue (como Domina): sus guías salen solo con el enlace.</span>
     </label>
     <label className="glass-label">Página de rastreo<input className="glass-field" value={c.pageUrl ?? ""} onChange={e => set("pageUrl", e.target.value || null)} placeholder="https://…" spellCheck={false} /></label>
     <div className="flex flex-wrap items-end gap-2">

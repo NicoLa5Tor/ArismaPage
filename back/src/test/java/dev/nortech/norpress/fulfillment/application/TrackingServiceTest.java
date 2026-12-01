@@ -79,10 +79,10 @@ class TrackingServiceTest {
         assertFalse(service.status().ready());
     }
     @Test void registersWithTheCarrierCode() {
-        ship("INTER RAPIDISIMO", "240041234567"); ship("Transportes Juan", "999"); ship("Servientrega", "2104567890");
+        ship("INTER RAPIDISIMO", "240041234567"); ship("Transportes Juan", "999"); ship("Domina", "2104567890"); ship("Servientrega", "2109876543");
         service.sync();
-        assertEquals(List.of("240041234567@100491"), provider.registered, "carriers 17TRACK does not follow are not registered");
-        assertEquals(1, repo.counted, "nor do they spend the month's quota");
+        assertEquals(List.of("240041234567@100491", "2109876543@100495"), provider.registered, "carriers 17TRACK does not follow are not registered");
+        assertEquals(2, repo.counted, "nor do they spend the month's quota");
     }
     @Test void freePlanStopsAtTenAMonth() {
         repo.countedBefore = 8;

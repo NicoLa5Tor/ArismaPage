@@ -16,7 +16,8 @@ final class TestCarriers {
             save(new Carrier("envia", "Envía", List.of("envia", "colvanes"), 100993, null, "https://envia.co/", "", true, 4));
             save(new Carrier("tcc", "TCC", List.of("tcc"), 101181, null, "https://tcc.com.co/rastreo/", "", true, 5));
             save(new Carrier("472", "4-72", List.of("472", "4 72"), 3131, null, "https://www.4-72.com.co/", "", true, 7));
-            save(new Carrier("servientrega", "Servientrega", List.of("servientrega"), null, null, "https://www.servientrega.com/wps/portal/rastreo-envio", "", true, 2));
+            save(new Carrier("servientrega", "Servientrega", List.of("servientrega"), 100495, null, "https://www.servientrega.com/wps/portal/rastreo-envio", "", true, 2));
+            save(new Carrier("domina", "Domina", List.of("domina"), null, null, "https://www.domina.com.co/", "", true, 8));
             save(new Carrier("viejo", "Transportadora retirada", List.of(), null, null, "https://example.com/", "", false, 9));
         }
         public List<Carrier> all() { return List.copyOf(byCode.values()); }
