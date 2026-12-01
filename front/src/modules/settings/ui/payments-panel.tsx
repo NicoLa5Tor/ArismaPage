@@ -1,6 +1,7 @@
 "use client"
 
-import { useState, type FormEvent } from "react"
+import { useState, useSyncExternalStore, type FormEvent } from "react"
+import { CopyField } from "../../shared/ui/copy-field"
 import { CheckCircle, CreditCard, Flask, Storefront, WarningCircle } from "@phosphor-icons/react"
 import { usePort } from "../../shared/ui/ports"
 import { useSession } from "../../shared/ui/admin-context"
@@ -77,11 +78,27 @@ function CredentialsCard({ gateway, mode, active, onSaved }: { gateway: Gateway;
   return (
     <Card icon={gateway.environments ? CreditCard : Storefront} title={gateway.label} subtitle={gatewayNotes[gateway.code]} actions={active ? <Badge tone="good">Activo</Badge> : undefined}>
       <div className="mt-4 grid gap-4">
+        {gateway.code === "wompi" && <WompiEvents />}
         {gateway.environments && <Segmented label={`Credenciales de ${gateway.label}`} value={environment} options={[{ value: "test", label: "Pruebas", icon: Flask }, { value: "live", label: "Producción", icon: CreditCard }]} onChange={setEnvironment} />}
         <CredentialsForm key={`${gateway.code}-${environment}`} gateway={gateway} environment={environment} onSaved={onSaved} />
       </div>
     </Card>
   )
+}
+
+const noChange = () => () => {}
+/**
+ * Where Wompi tells the store that a payment was approved or declined. Without it in Wompi's panel, orders stay unpaid
+ * unless the shopper comes back to the store after paying. The admin opens on the store's own address, so that is the one.
+ */
+function WompiEvents() {
+  const origin = useSyncExternalStore(noChange, () => window.location.origin, () => "")
+  const reachable = origin.startsWith("https://") && !/localhost|127\.0\.0\.1/.test(origin)
+  return <div className="grid gap-2">
+    <CopyField label="URL de eventos" value={origin && `${origin}/api/pagos/wompi`} />
+    <p className="text-xs text-stone-500">En el panel de Wompi, entra a Desarrolladores y pega esta dirección en «URL de Eventos». Hazlo en el modo de pruebas y también en producción: cada modo guarda la suya. Sin ella, los pagos no quedan registrados en el pedido.</p>
+    {origin && !reachable && <p className="glass-alert" role="status">Estás en una dirección de este computador o sin https: Wompi no puede llegar a ella. Copia la URL desde el admin de la tienda publicada.</p>}
+  </div>
 }
 
 function CredentialsForm({ gateway, environment, onSaved }: { gateway: Gateway; environment: Environment; onSaved: (p: Payments) => void }) {

@@ -1,7 +1,8 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
-import { ArrowSquareOut, ArrowsClockwise, Check, Copy, MapTrifold } from "@phosphor-icons/react"
+import { ArrowSquareOut, ArrowsClockwise, MapTrifold } from "@phosphor-icons/react"
+import { CopyField } from "../../shared/ui/copy-field"
 import { trackingStages } from "../../shared/domain/carriers"
 import type { Shipment, TrackingStatus } from "../domain/fulfillment"
 import { dateTime } from "../../shared/ui/format"
@@ -55,20 +56,8 @@ export function TrackingBlock({ orderId, shipment, onChange }: { orderId: string
 /** Ajustes, Envíos: the administrator decides whether the store follows guides by itself, and sees the month's use. */
 /** The webhook address to paste in 17TRACK, so each change of a guide arrives at once instead of every few hours. */
 function WebhookAddress({ url, reachable }: { url: string; reachable: boolean }) {
-  const [copied, setCopied] = useState(false), [failed, setFailed] = useState(false)
-  async function copy() {
-    setFailed(false)
-    try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000) }
-    catch { setFailed(true) }
-  }
   return <div className="grid gap-2">
-    <label className="glass-label">Dirección del webhook
-      <span className="flex flex-wrap items-center gap-2">
-        <input className="glass-field min-w-0 flex-1" readOnly value={url} onFocus={e => e.currentTarget.select()} spellCheck={false} />
-        <button type="button" className="glass-chip" onClick={() => void copy()}>{copied ? <><Check aria-hidden /> Copiada</> : <><Copy aria-hidden /> Copiar</>}</button>
-      </span>
-    </label>
-    {failed && <p className="glass-field-error" role="alert">No se pudo copiar. Selecciona la dirección y cópiala a mano.</p>}
+    <CopyField label="Dirección del webhook" value={url} />
     <p className="text-xs text-stone-500">En api.17track.net, en Configuración → Webhook, pega esta dirección en «URL», elige la versión <strong>V 2.2</strong>, deja marcados los estados y guarda. Así cada cambio de una guía llega al momento, sin esperar la consulta de cada pocas horas.</p>
     {!reachable && <p className="glass-alert" role="status">Esta dirección es de este computador o no usa https, así que 17TRACK no puede llegar a ella. Funciona cuando la tienda esté publicada con su dominio; mientras tanto, las guías se siguen consultando cada pocas horas.</p>}
   </div>

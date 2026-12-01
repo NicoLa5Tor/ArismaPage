@@ -45,7 +45,7 @@ export const fieldText: Record<string, { label: string; hint: string }> = {
 }
 
 export const gatewayNotes: Record<GatewayCode, string> = {
-  wompi: "En Wompi, pon como URL de eventos la dirección de tu tienda seguida de /api/pagos/wompi (una para pruebas y otra para producción).",
+  wompi: "Copia abajo la URL de eventos y pégala en tu panel de Wompi: por ella llega a la tienda el resultado de cada pago.",
   payu: "La tienda le envía a PayU la dirección de confirmación en cada cobro; no hay que configurarla en su panel.",
   manual: "El pedido queda sin pagar hasta que registres el pago en Pedidos.",
 }
