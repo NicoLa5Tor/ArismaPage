@@ -10,6 +10,15 @@ public record ImageFile(byte[] bytes, String contentType) {
         if (type == null) throw new IllegalArgumentException("Solo se aceptan imágenes JPEG, PNG o WebP");
         return new ImageFile(bytes, type);
     }
+    /** A photo the store already showed from its previous site: same formats, a looser size (old PNGs can be heavy). */
+    public static final int MAX_HISTORICAL_BYTES = 15 * 1024 * 1024;
+    public static ImageFile historical(byte[] bytes) {
+        if (bytes == null || bytes.length == 0) throw new IllegalArgumentException("El archivo está vacío");
+        if (bytes.length > MAX_HISTORICAL_BYTES) throw new IllegalArgumentException("Pesa más de 15 MB");
+        String type = detect(bytes);
+        if (type == null) throw new IllegalArgumentException("No es una imagen JPEG, PNG o WebP");
+        return new ImageFile(bytes, type);
+    }
     /** Sniffs the file signature instead of trusting the name or the declared type. */
     static String detect(byte[] b) {
         if (b.length >= 3 && (b[0] & 255) == 255 && (b[1] & 255) == 216 && (b[2] & 255) == 255) return "image/jpeg";

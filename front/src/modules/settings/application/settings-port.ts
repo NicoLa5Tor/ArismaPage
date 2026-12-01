@@ -1,5 +1,5 @@
 import type { Profile, CheckoutRules, Conversations, CredentialsChange, Environment, GatewayCode, Mail, MailView, Outbox, Payments, Shipping, StoreSettings } from "../domain/settings"
-import type { BackupPolicy, BackupStatus, StorageInput, StorageStatus } from "../domain/storage"
+import type { BackupPolicy, BackupStatus, HistoricalStatus, MirrorInput, StorageInput, StorageStatus } from "../domain/storage"
 
 export interface SettingsPort {
   load(): Promise<StoreSettings>
@@ -28,4 +28,10 @@ export interface SettingsPort {
   backupNow(csrf: string): Promise<BackupStatus>
   /** Where the browser downloads the encrypted copy. */
   backupFileUrl(id: string): string
+  historicalImages(): Promise<HistoricalStatus>
+  /** Brings the photos still on the previous site into the store's storage, in the background. */
+  bringHistoricalImages(csrf: string): Promise<HistoricalStatus>
+  /** Saved only when the other storage accepted a test file; a blank secret keeps the stored one. */
+  saveMirror(value: MirrorInput, csrf: string): Promise<BackupStatus>
+  mirrorNow(csrf: string): Promise<BackupStatus>
 }

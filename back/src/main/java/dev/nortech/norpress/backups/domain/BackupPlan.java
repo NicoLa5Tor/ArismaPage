@@ -14,6 +14,10 @@ import java.util.List;
 public final class BackupPlan {
     private BackupPlan() {}
     public static final String RECENT = "respaldos/frecuentes/", MONTHLY = "respaldos/mensuales/";
+    /** Everything under it is the database backups; the copy of the files keeps only the latest one, under LATEST. */
+    public static final String BACKUPS = "respaldos/", LATEST = "respaldos/ultimo.dump.enc";
+    /** A file missing from the cloud storage is deleted from the copy after this long. */
+    public static final java.time.Duration KEEP_MISSING = java.time.Duration.ofDays(30);
     /** A slot that failed is tried again after an hour, at most three times. */
     public static final Duration RETRY_AFTER = Duration.ofHours(1);
     public static final int ATTEMPTS = 3;
@@ -27,8 +31,10 @@ public final class BackupPlan {
      * running, and a failed slot waits an hour between tries and gives up after three. `since` holds the copies started
      * at or after that slot, any order.
      */
-    public static boolean due(Instant slot, Instant now, List<BackupRun> since) {
-        var recent = since.stream().filter(r -> r.kind() == BackupRun.Kind.RECENT && !r.startedAt().isBefore(slot)).toList();
+    public static boolean due(Instant slot, Instant now, List<BackupRun> since) { return due(BackupRun.Kind.RECENT, slot, now, since); }
+    /** The same rule for one kind of copy (the files have their own daily slot). */
+    public static boolean due(BackupRun.Kind kind, Instant slot, Instant now, List<BackupRun> since) {
+        var recent = since.stream().filter(r -> r.kind() == kind && !r.startedAt().isBefore(slot)).toList();
         if (recent.stream().anyMatch(BackupRun::ok)) return false;
         if (recent.stream().anyMatch(r -> r.status() == BackupRun.Status.RUNNING && r.startedAt().isAfter(now.minus(STUCK)))) return false;
         var failed = recent.stream().filter(r -> r.status() == BackupRun.Status.FAILED).toList();

@@ -39,7 +39,8 @@ public class PublicCatalogResource {
     @GET @Path("/products/{productId}/images/{imageId}") @Produces({"image/jpeg", "image/png", "image/webp"})
     public Response image(@PathParam("productId") UUID productId, @PathParam("imageId") UUID imageId) {
         var file = store.image(productId, imageId);
-        return Response.ok(file.bytes(), file.contentType()).header("Cache-Control", "public, max-age=86400").build();
+        // each photo has its own key that never changes (a new photo is a new key): browsers and Cloudflare keep it a year
+        return Response.ok(file.bytes(), file.contentType()).header("Cache-Control", "public, max-age=31536000, immutable").build();
     }
 
     private static Response cached(Object body, int seconds) { return Response.ok(body).header("Cache-Control", "public, max-age=" + seconds).build(); }

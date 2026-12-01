@@ -13,7 +13,7 @@ import java.util.*;
 public class PostgresBackupRuns implements BackupRuns {
     /** The number every server of the store takes before backing up (pg advisory lock). */
     static final long LOCK = 0x4E50_4241_4B55_5031L;
-    private static final String COLUMNS = "id,kind,trigger,status,object_key,size_bytes,error,started_at,finished_at,removed_at";
+    private static final String COLUMNS = "id,kind,trigger,status,object_key,size_bytes,error,started_at,finished_at,removed_at,detail";
     @Inject DataSource db;
 
     public BackupRun start(BackupRun.Kind kind, BackupRun.Trigger trigger, UUID actor) {
@@ -27,8 +27,11 @@ public class PostgresBackupRuns implements BackupRuns {
     public void fail(UUID id, String error) {
         Jdbc.with(db, c -> Jdbc.update(c, "UPDATE backup_run SET status='failed',error=?,finished_at=now() WHERE id=?", error, id));
     }
+    public void finishFiles(UUID id, String target, long bytes, String detail) {
+        Jdbc.with(db, c -> Jdbc.update(c, "UPDATE backup_run SET status='ok',object_key=?,size_bytes=?,detail=?,finished_at=now() WHERE id=?", target, bytes, detail, id));
+    }
     public void removed(String key) {
-        Jdbc.with(db, c -> Jdbc.update(c, "UPDATE backup_run SET removed_at=now() WHERE object_key=? AND removed_at IS NULL", key));
+        Jdbc.with(db, c -> Jdbc.update(c, "UPDATE backup_run SET removed_at=now() WHERE object_key=? AND kind<>'files' AND removed_at IS NULL", key));
     }
     public List<BackupRun> since(Instant from) {
         return Jdbc.with(db, c -> Jdbc.list(c, "SELECT " + COLUMNS + " FROM backup_run WHERE started_at>=? ORDER BY started_at", from)).stream().map(PostgresBackupRuns::run).toList();
@@ -56,7 +59,7 @@ public class PostgresBackupRuns implements BackupRuns {
         return new BackupRun((UUID) r.get("id"), BackupRun.Kind.valueOf(((String) r.get("kind")).toUpperCase(Locale.ROOT)),
             BackupRun.Trigger.valueOf(((String) r.get("trigger")).toUpperCase(Locale.ROOT)), BackupRun.Status.valueOf(((String) r.get("status")).toUpperCase(Locale.ROOT)),
             (String) r.get("objectKey"), r.get("sizeBytes") == null ? null : ((Number) r.get("sizeBytes")).longValue(), (String) r.get("error"),
-            (Instant) r.get("startedAt"), (Instant) r.get("finishedAt"), (Instant) r.get("removedAt"));
+            (Instant) r.get("startedAt"), (Instant) r.get("finishedAt"), (Instant) r.get("removedAt"), (String) r.get("detail"));
     }
     private static String db(Enum<?> e) { return e.name().toLowerCase(Locale.ROOT); }
 }

@@ -1,13 +1,13 @@
 "use client"
 
 import { useEffect, useState, type FormEvent } from "react"
-import { CheckCircle, CloudArrowUp, Database, DownloadSimple, HardDrives, WarningCircle } from "@phosphor-icons/react"
+import { CheckCircle, CloudArrowUp, Copy, Database, DownloadSimple, HardDrives, Images, WarningCircle } from "@phosphor-icons/react"
 import { usePort } from "../../shared/ui/ports"
 import { useSession } from "../../shared/ui/admin-context"
 import { Async, Badge, Card, type Tone, useLoad } from "../../shared/ui/parts"
 import { Segmented, Switch } from "../../shared/ui/rich"
 import type { SettingsPort } from "../application/settings-port"
-import { type BackupPolicy, type BackupRun, type BackupStatus, type Frequency, type StorageStatus, hourText, policyProblem, sizeText, weekdays } from "../domain/storage"
+import { type BackupPolicy, type BackupRun, type BackupStatus, type Frequency, type HistoricalStatus, type MirrorTarget, type StorageStatus, hourText, policyProblem, sizeText, weekdays } from "../domain/storage"
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "No se pudo completar")
 const dates = new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Bogota" })
@@ -20,6 +20,7 @@ export function StoragePanel() {
   const storage = useLoad(() => api.storage(), [])
   return <Async state={storage} label="Cargando el almacenamiento" rows={3}>{(data) => <div className="grid gap-4">
     <StorageCard initial={data} onChanged={storage.reload} />
+    <HistoricalCard cloudInUse={data.settings.active} />
     <BackupsCard cloudInUse={data.settings.active} />
   </div>}</Async>
 }
@@ -85,7 +86,104 @@ function StorageCard({ initial, onChanged }: { initial: StorageStatus; onChanged
 function BackupsCard({ cloudInUse }: { cloudInUse: boolean }) {
   const api = usePort<SettingsPort>("settings")
   const state = useLoad(() => api.backups(), [])
-  return <Async state={state} label="Cargando los respaldos" rows={2}>{(data) => <BackupsForm initial={data} cloudInUse={cloudInUse} />}</Async>
+  return <Async state={state} label="Cargando los respaldos" rows={2}>{(data) => <div className="grid gap-4"><BackupsForm initial={data} cloudInUse={cloudInUse} /><MirrorCard initial={data} cloudInUse={cloudInUse} /></div>}</Async>
+}
+
+/** The product photos imported with their old address: brought into the store's storage so the old site no longer matters. */
+function HistoricalCard({ cloudInUse }: { cloudInUse: boolean }) {
+  const api = usePort<SettingsPort>("settings")
+  const state = useLoad(() => api.historicalImages(), [])
+  return <Async state={state} label="Revisando las fotos" rows={1}>{(data) => <HistoricalForm initial={data} cloudInUse={cloudInUse} />}</Async>
+}
+
+function HistoricalForm({ initial, cloudInUse }: { initial: HistoricalStatus; cloudInUse: boolean }) {
+  const api = usePort<SettingsPort>("settings")
+  const { csrf, notify } = useSession()
+  const [status, setStatus] = useState(initial)
+  const [busy, setBusy] = useState(false), [error, setError] = useState("")
+  const run = status.run
+  useEffect(() => {
+    if (!run.running) return
+    const timer = window.setInterval(() => {
+      api.historicalImages().then(next => { setStatus(next); if (!next.run.running) { window.clearInterval(timer); notify(`Fotos traídas: ${next.run.brought} de ${next.run.total}.`) } }).catch(() => undefined)
+    }, EVERY_MS)
+    return () => window.clearInterval(timer)
+  }, [api, run.running, notify])
+  async function start() {
+    setBusy(true); setError("")
+    try { setStatus(await api.bringHistoricalImages(csrf)) } catch (e) { setError(message(e)) } finally { setBusy(false) }
+  }
+  if (status.pending === 0 && run.total === 0) return null
+  const done = run.brought + run.failedCount
+  const share = run.total > 0 ? Math.round((done / run.total) * 100) : 0
+  return <Card icon={Images} title="Fotos del sitio anterior" subtitle="Fotos de productos que todavía se cargan desde la página vieja. Tráelas para que la tienda no dependa de ella"
+    actions={<Badge tone={status.pending === 0 ? "good" : "warn"}>{status.pending === 0 ? "Todas en la tienda" : `${status.pending.toLocaleString("es-CO")} por traer`}</Badge>}>
+    <div className="mt-4 grid gap-4">
+      {error && <p role="alert" className="glass-alert">{error}</p>}
+      {!cloudInUse && status.pending > 0 && <p className="text-sm text-stone-400">Hazlo después de pasar los archivos a la nube (arriba): así las fotos quedan directo allá.</p>}
+      {(run.running || run.total > 0) && <div className="glass-meter" aria-live="polite"><div><span>{run.running ? "Trayendo" : "Última vez"}</span>
+        <i role="progressbar" aria-valuemin={0} aria-valuemax={run.total} aria-valuenow={done} aria-label={`${done} de ${run.total} fotos revisadas`}><b style={{ width: `${share}%` }} /></i><span>{run.brought} de {run.total}</span></div></div>}
+      {run.failedCount > 0 && !run.running && <details className="glass-subpanel">
+        <summary className="cursor-pointer text-sm font-semibold">{run.failedCount} no se pudieron traer: siguen saliendo del sitio anterior</summary>
+        <ul className="mt-2 grid gap-1 text-xs text-stone-400">{run.failed.map(f => <li key={f.url}><strong className="text-stone-200">{f.productTitle}</strong> · {f.reason}</li>)}</ul>
+        {run.failedCount > run.failed.length && <p className="mt-2 text-xs text-stone-500">Y {run.failedCount - run.failed.length} más.</p>}
+        <p className="mt-2 text-xs text-stone-500">Sube otra foto a esos productos desde Productos, o vuelve a intentarlo más tarde.</p>
+      </details>}
+      {status.pending > 0 && <div><button type="button" className="glass-cta" disabled={busy || run.running} onClick={() => void start()}>{run.running ? "Trayendo…" : run.total > 0 ? "Intentar las que faltan" : "Traer las fotos"}</button></div>}
+    </div>
+  </Card>
+}
+
+/** The second copy of the files, outside the cloud storage: on the store's server or in another storage of its own. */
+function MirrorCard({ initial, cloudInUse }: { initial: BackupStatus; cloudInUse: boolean }) {
+  const api = usePort<SettingsPort>("settings")
+  const { csrf, notify } = useSession()
+  const [status, setStatus] = useState(initial.mirror)
+  const [form, setForm] = useState({ ...initial.mirror.settings, secret: "" })
+  const [busy, setBusy] = useState(false), [error, setError] = useState("")
+  const set = (patch: Partial<typeof form>) => setForm(f => ({ ...f, ...patch }))
+  const last = status.last, running = last?.status === "RUNNING"
+  useEffect(() => {
+    if (!running) return
+    const timer = window.setInterval(() => { api.backups().then(next => setStatus(next.mirror)).catch(() => undefined) }, EVERY_MS * 2)
+    return () => window.clearInterval(timer)
+  }, [api, running])
+  async function save(event: FormEvent) {
+    event.preventDefault(); setBusy(true); setError("")
+    try { const next = await api.saveMirror(form, csrf); setStatus(next.mirror); set({ secret: "" }); notify(next.mirror.settings.enabled ? "Copia de los archivos guardada." : "Copia de los archivos apagada.") }
+    catch (e) { setError(message(e)) } finally { setBusy(false) }
+  }
+  async function now() {
+    setBusy(true); setError("")
+    try { setStatus((await api.mirrorNow(csrf)).mirror); notify("Copiando los archivos. Puede tardar unos minutos la primera vez."); window.setTimeout(() => { api.backups().then(next => setStatus(next.mirror)).catch(() => undefined) }, 1500) }
+    catch (e) { setError(message(e)) } finally { setBusy(false) }
+  }
+  const on = status.settings.enabled && cloudInUse
+  return <Card icon={Copy} title="Copia de seguridad de los archivos" subtitle="Una copia de cada foto, catálogo y factura fuera de tu nube, por si algo se borra allá"
+    actions={<Badge tone={on ? "good" : "neutral"}>{on ? "Activa" : "Apagada"}</Badge>}>
+    {!cloudInUse ? <p className="mt-4 flex items-center gap-2 text-sm text-stone-400"><WarningCircle size={18} aria-hidden="true" /> Disponible cuando los archivos de la tienda estén en la nube.</p>
+      : <form onSubmit={save} className="mt-4 grid gap-4">
+        {error && <p role="alert" className="glass-alert">{error}</p>}
+        <Switch title="Copiar los archivos cada día" hint="A la misma hora de los respaldos. Solo viaja lo nuevo, y del respaldo de la base solo el último." checked={form.enabled} onChange={v => set({ enabled: v })} />
+        <div className="grid gap-2"><span className="glass-label">Dónde</span>
+          <Segmented<MirrorTarget> label="Destino de la copia" value={form.target} options={[{ value: "SERVER", label: "Servidor de la tienda" }, { value: "CUSTOM", label: "Otro almacenamiento" }]} onChange={v => set({ target: v })} />
+          <span className="text-xs text-stone-500">{form.target === "SERVER" ? "Sin costo. Queda fuera de Cloudflare: si algo le pasa a tu cuenta de R2, los archivos siguen aquí." : "Cualquier servicio S3: otra cuenta de R2, Backblaze B2, Amazon S3 o Wasabi. Debe ser otro bucket."}</span>
+          {form.target === "SERVER" && !status.serverStorage && <span className="text-xs text-amber-300">Este servidor no tiene almacenamiento propio: elige otro almacenamiento.</span>}
+        </div>
+        {form.target === "CUSTOM" && <div className="grid gap-4 sm:grid-cols-2">
+          <label className="glass-label">Dirección S3 o ID de la cuenta de Cloudflare<input className="glass-field" value={form.endpoint} spellCheck={false} autoComplete="off" onChange={e => set({ endpoint: e.target.value })} placeholder="https://s3.us-west-004.backblazeb2.com" /></label>
+          <label className="glass-label">Bucket<input className="glass-field" value={form.bucket} spellCheck={false} autoComplete="off" onChange={e => set({ bucket: e.target.value })} /></label>
+          <label className="glass-label">Access Key ID<input className="glass-field" value={form.accessKeyId} spellCheck={false} autoComplete="off" onChange={e => set({ accessKeyId: e.target.value })} /></label>
+          <label className="glass-label">Secret Access Key<input className="glass-field" type="password" autoComplete="new-password" spellCheck={false} value={form.secret} onChange={e => set({ secret: e.target.value })} placeholder={status.secretStored ? "Guardada · escribe para cambiarla" : "Sin guardar"} /></label>
+        </div>}
+        <p className="text-xs text-stone-500">Lo que se borre en la nube se queda en la copia 30 días más, por si fue un error.</p>
+        {last && <p className="text-sm text-stone-400">Última copia: {dates.format(new Date(last.startedAt))} · <Badge tone={RUN[last.status].tone}>{RUN[last.status].label}</Badge>{last.detail ? ` · ${last.detail}` : ""}{last.size ? ` · ${sizeText(last.size)} copiados` : ""}{last.error ? ` · ${last.error}` : ""}</p>}
+        <div className="flex flex-wrap gap-2">
+          <button className="glass-cta" disabled={busy}>{busy ? "Guardando…" : form.target === "CUSTOM" ? "Probar y guardar" : "Guardar"}</button>
+          {status.settings.enabled && <button type="button" className="glass-chip" disabled={busy || running} onClick={() => void now()}>{running ? "Copiando…" : "Copiar ahora"}</button>}
+        </div>
+      </form>}
+  </Card>
 }
 
 function BackupsForm({ initial, cloudInUse }: { initial: BackupStatus; cloudInUse: boolean }) {

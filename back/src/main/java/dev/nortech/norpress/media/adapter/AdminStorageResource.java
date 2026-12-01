@@ -25,4 +25,10 @@ public class AdminStorageResource {
     }
     /** Copies every file to the cloud storage in the background and switches the store to it when all are there. */
     @POST @Path("/copy") public StorageService.Status copy() { return storage.startCopy(); }
+
+    @Inject dev.nortech.norpress.media.application.HistoricalImageService historical;
+    /** Product photos still loading from the previous site, and how bringing them goes. */
+    @GET @Path("/historical-images") public dev.nortech.norpress.media.application.HistoricalImageService.Status historical() { return historical.status(); }
+    /** Brings them into the store's storage in the background; the panel asks for the status meanwhile. */
+    @POST @Path("/historical-images") public dev.nortech.norpress.media.application.HistoricalImageService.Status bring() { return historical.start(); }
 }

@@ -85,6 +85,21 @@ public class StoreSettingsService {
     }
     static final String STORAGE_SECRET_KEY = "storage_secret";
 
+    /** Where the second copy of the files goes. */
+    public MirrorSettings mirror() { return MirrorSettings.fromMap(settings.read(MirrorSettings.KEY).orElse(null)); }
+    /** The secret of the other storage, opened; null when none was saved. */
+    public String mirrorSecret() {
+        return settings.read(MIRROR_SECRET_KEY).map(m -> m.get("sealed")).map(Object::toString).map(vault::open).map(m -> m.get("secret")).filter(s -> !s.isBlank()).orElse(null);
+    }
+    /** A null secret keeps the stored one. Whoever calls checks the other storage first. */
+    @Transactional
+    public MirrorSettings saveMirror(MirrorSettings value, String secret, UUID actor) {
+        settings.write(MirrorSettings.KEY, value.toMap(), actor);
+        if (secret != null) settings.write(MIRROR_SECRET_KEY, Map.of("sealed", vault.seal(Map.of("secret", secret))), actor);
+        return value;
+    }
+    static final String MIRROR_SECRET_KEY = "file_mirror_secret";
+
     /** When the database is backed up and how many copies stay. */
     public BackupPolicy backups() { return BackupPolicy.fromMap(settings.read(BackupPolicy.KEY).orElse(null)); }
     @Transactional public BackupPolicy save(BackupPolicy value, UUID actor) { settings.write(BackupPolicy.KEY, value.toMap(), actor); return value; }

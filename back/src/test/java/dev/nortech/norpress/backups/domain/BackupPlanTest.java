@@ -11,7 +11,7 @@ class BackupPlanTest {
     static final BackupPolicy DAILY_3AM = new BackupPolicy(true, BackupPolicy.Frequency.DAILY, DayOfWeek.SUNDAY, 3, 3, 3);
     static final BackupPolicy SUNDAY_10PM = new BackupPolicy(true, BackupPolicy.Frequency.WEEKLY, DayOfWeek.SUNDAY, 22, 4, 2);
 
-    static BackupRun run(BackupRun.Status status, Instant at) { return new BackupRun(UUID.randomUUID(), BackupRun.Kind.RECENT, BackupRun.Trigger.SCHEDULE, status, null, null, null, at, null, null); }
+    static BackupRun run(BackupRun.Status status, Instant at) { return new BackupRun(UUID.randomUUID(), BackupRun.Kind.RECENT, BackupRun.Trigger.SCHEDULE, status, null, null, null, at, null, null, null); }
     static Instant bogota(String local) { return LocalDateTime.parse(local).atZone(BackupPolicy.BOGOTA).toInstant(); }
 
     @Test void dailySlotsAreAtTheHourInBogota() {

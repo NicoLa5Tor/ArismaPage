@@ -55,7 +55,8 @@ public class StorageService {
         return status();
     }
 
-    void check(StorageBackends.Cloud cloud) {
+    /** Writes, reads back and deletes a small file with these details; IllegalArgumentException saying why when it cannot. */
+    public void check(StorageBackends.Cloud cloud) {
         var store = backends.open(cloud);
         try {
             byte[] probe = ("Prueba de NorPress " + clock.instant()).getBytes(java.nio.charset.StandardCharsets.UTF_8);

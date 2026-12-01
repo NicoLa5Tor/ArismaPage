@@ -21,4 +21,8 @@ export const httpSettings: SettingsPort = {
   saveBackups: (policy, csrf) => request("/backups", json("PUT", policy, csrf)),
   backupNow: (csrf) => request("/backups/run", { method: "POST", headers: { "X-CSRF-Token": csrf } }),
   backupFileUrl: (id) => `/api/arisma-admin/backups/${seg(id)}/file`,
+  historicalImages: () => request("/storage/historical-images"),
+  bringHistoricalImages: (csrf) => request("/storage/historical-images", { method: "POST", headers: { "X-CSRF-Token": csrf } }),
+  saveMirror: (value, csrf) => request("/backups/mirror", json("PUT", value, csrf)),
+  mirrorNow: (csrf) => request("/backups/mirror/run", { method: "POST", headers: { "X-CSRF-Token": csrf } }),
 }
