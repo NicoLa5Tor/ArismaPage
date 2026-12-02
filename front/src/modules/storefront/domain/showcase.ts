@@ -10,11 +10,21 @@ export interface ShowcaseStop {
   to: number
 }
 
-// Big screens draw the story from numbered images (001.webp…553.webp, 1920×1080, 24 per second of story); phones play
-// a video. `frames.url(i)` is image i, 0 based.
-export const showcaseFrames = { count: 553, url: (index: number) => `/scroll-world/cuadros/${String(index + 1).padStart(3, "0")}.webp?v=1` }
+// The story is drawn from numbered images (001.webp…), one set per kind of screen, 24 per second of story:
+//  - desktop: 1920×1080 (big screens)
+//  - portrait: 720×1280 (phones held upright)
+//  - landscape: 854×480 (small screens on their side)
+// `media` is the CSS media query that picks each set, the same one the page uses to preload its first images.
+type FrameSet = { count: number; folder: string; media: string; version: number }
+const frameSet = (set: FrameSet) => ({ ...set, url: (index: number) => `/scroll-world/${set.folder}/${String(index + 1).padStart(3, "0")}.webp?v=${set.version}` })
+export const showcaseFrames = {
+  desktop: frameSet({ count: 553, folder: "cuadros", media: "(min-width: 769px)", version: 1 }),
+  portrait: frameSet({ count: 552, folder: "cuadros-vertical", media: "(orientation: portrait) and (max-width: 768px)", version: 1 }),
+  landscape: frameSet({ count: 553, folder: "cuadros-movil", media: "(orientation: landscape) and (max-width: 768px)", version: 1 }),
+}
 
-export const showcaseVideo = { mobileSrc: "/scroll-world/historia-movil.mp4?v=3", portraitSrc: "/scroll-world/historia-vertical.mp4?v=6", duration: 23.04 }
+/** Length of the story in seconds (the scroll timeline and the product stops are measured in it). */
+export const showcaseVideo = { duration: 23.04 }
 
 export const heroUntil = 1.2
 

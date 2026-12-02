@@ -25,14 +25,17 @@ type Options = {
   onReady: () => void
   /** The first image could not be loaded: nothing can be shown. */
   onFail: () => void
+  /** How many decoded images to keep behind and ahead of the position (fewer on phones: less memory). */
+  keep?: { behind: number; ahead: number }
 }
 
 const PARALLEL = 6
-const BEHIND = 14, AHEAD = 30, DECODING = 4
+const DECODING = 4
 const EASE = 0.2
 const MAX_DPR = 1.5
 
-export function playFrames(canvas: HTMLCanvasElement, { url, count, onReady, onFail }: Options): FrameSequence {
+export function playFrames(canvas: HTMLCanvasElement, { url, count, onReady, onFail, keep = { behind: 14, ahead: 30 } }: Options): FrameSequence {
+  const BEHIND = keep.behind, AHEAD = keep.ahead
   const ctx = canvas.getContext("2d")
   const files: (Blob | undefined)[] = new Array(count)
   const decoded = new Map<number, ImageBitmap | "pending">()

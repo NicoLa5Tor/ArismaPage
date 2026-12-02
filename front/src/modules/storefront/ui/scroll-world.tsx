@@ -15,78 +15,31 @@ const sparkles = [
   { x: -50, y: 36, size: 22 }, { x: 4, y: -54, size: 16 }, { x: -10, y: 52, size: 18 },
 ]
 
-// Scroll drives one GSAP timeline: the pre-rendered story video, then the Arisma logo, then a dive into the
-// logo that hands over to the next (brand pink) section. The video is loaded as a blob so seeking works on
-// static hosting, and seeks are coalesced: one in flight at a time, asked only when the browser is about to paint, so a
-// fast scroll never queues jumps to frames that are already behind. Big screens do not use the video: they draw the story
-// from numbered images on a canvas (frame-sequence.ts), which never waits on the video decoder. `?diagnostico` shows how
-// this device keeps up.
+// Scroll drives one GSAP timeline: the pre-rendered story, then the Arisma logo, then a dive into the logo that hands
+// over to the next (brand pink) section. The story is drawn from numbered images on a canvas (frame-sequence.ts), one
+// set per kind of screen, which never waits on a video decoder. `?diagnostico` shows how this device keeps up.
 export function ScrollWorld({ proof }: { proof?: string }) {
   const sectionRef = useRef<HTMLElement>(null)
-  const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [status, setStatus] = useState<Status>("loading")
   const [time, setTime] = useState(0)
   const [diagnosis, setDiagnosis] = useState<string | null>(null)
 
   useEffect(() => {
-    const video = videoRef.current
     const canvas = canvasRef.current
     const section = sectionRef.current
-    if (!video || !canvas || !section) return
+    if (!canvas || !section) return
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setStatus("static"); return }
 
-    // Phones held upright get the native 9:16 video; small landscape screens a light 540p video; big screens the images.
-    const portrait = window.matchMedia("(orientation: portrait) and (max-width: 768px)").matches
-    const small = window.matchMedia("(max-width: 768px)").matches
-    const useFrames = !portrait && !small
-    const media: HTMLElement = useFrames ? canvas : video
-    canvas.hidden = !useFrames
-    video.hidden = useFrames
+    // The set of images for this screen: big screen, phone upright or phone on its side
+    const set = [showcaseFrames.desktop, showcaseFrames.portrait, showcaseFrames.landscape].find((s) => window.matchMedia(s.media).matches) ?? showcaseFrames.desktop
+    const phone = set !== showcaseFrames.desktop
     let sequence: FrameSequence | null = null
-
-    let objectUrl = ""
-    let seeking = false
-    let wanted = 0
-    let frame = 0
-    const controller = new AbortController()
-
-    // How long each jump takes on this device, for `?diagnostico` (the last 40 jumps)
-    const jumps: number[] = []
-    let jumpStarted = 0
-    const go = () => {
-      frame = 0
-      if (seeking || !video.duration) return
-      if (Math.abs(video.currentTime - wanted) < 1 / 96) return
-      seeking = true
-      jumpStarted = performance.now()
-      video.currentTime = wanted
-    }
-    const seek = () => { if (!frame) frame = requestAnimationFrame(go) }
-    const onSeeked = () => {
-      seeking = false
-      if (jumpStarted) { jumps.push(performance.now() - jumpStarted); if (jumps.length > 40) jumps.shift() }
-      seek()
-    }
-    video.addEventListener("seeked", onSeeked)
-
     let report = 0
-    if (new URLSearchParams(window.location.search).has("diagnostico") && useFrames) {
+    if (new URLSearchParams(window.location.search).has("diagnostico")) {
       report = window.setInterval(() => {
         const s = sequence?.stats()
-        if (s) setDiagnosis(`Imágenes cargadas: ${s.loaded} de ${s.count} · Preparadas: ${s.decoded} · Cuadros dibujados: ${s.drawsPerSecond}/s`)
-      }, 500)
-    } else if (new URLSearchParams(window.location.search).has("diagnostico")) {
-      let painted = 0, last = performance.now(), seen = 0
-      const count = () => { painted++; video.requestVideoFrameCallback?.(count) }
-      video.requestVideoFrameCallback?.(count)
-      report = window.setInterval(() => {
-        const now = performance.now(), fps = Math.round((painted - seen) * 1000 / (now - last))
-        seen = painted; last = now
-        const avg = jumps.length ? Math.round(jumps.reduce((a, b) => a + b, 0) / jumps.length) : 0
-        const max = jumps.length ? Math.round(Math.max(...jumps)) : 0
-        const quality = video.getVideoPlaybackQuality?.()
-        setDiagnosis(`Versión: ${video.videoHeight || "—"}p · Salto promedio: ${avg} ms (máx. ${max}) · Cuadros dibujados: ${fps}/s` + (quality ? ` · Perdidos: ${quality.droppedVideoFrames}` : ""))
+        if (s) setDiagnosis(`${set.folder} · Imágenes cargadas: ${s.loaded} de ${s.count} · Preparadas: ${s.decoded} · Cuadros dibujados: ${s.drawsPerSecond}/s`)
       }, 500)
     }
 
@@ -100,11 +53,7 @@ export function ScrollWorld({ proof }: { proof?: string }) {
         const stage = section.querySelector(".scroll-world-stage")!.getBoundingClientRect()
         return `${icon.left - stage.left + icon.width * 0.45}px ${icon.top - stage.top + icon.height * 0.62}px`
       }
-      tl.to(story, { t: showcaseVideo.duration, duration: outro.videoEnd, onUpdate: () => {
-        setTime(story.t)
-        if (sequence) { sequence.setPosition(story.t / showcaseVideo.duration); return }
-        wanted = Math.min(story.t, (video.duration || showcaseVideo.duration) - 0.06); seek()
-      } }, 0)
+      tl.to(story, { t: showcaseVideo.duration, duration: outro.videoEnd, onUpdate: () => { setTime(story.t); sequence?.setPosition(story.t / showcaseVideo.duration) } }, 0)
         .to(".scroll-world-fade", { autoAlpha: 0, duration: 0.05, ease: "power1.inOut" }, outro.videoEnd - 0.03)
         .fromTo(".arisma-logo", { autoAlpha: 0, scale: 0.96 }, { autoAlpha: 1, scale: 1, duration: 0.08, ease: "power1.inOut" }, outro.logoIn)
         .fromTo(".arisma-logo-didacticos", { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.05, ease: "power2.out" }, outro.logoIn + 0.04)
@@ -115,54 +64,27 @@ export function ScrollWorld({ proof }: { proof?: string }) {
         .set(".arisma-logo", { transformOrigin: "15.43% 49.1%" }, outro.dive)
         .to(".scroll-world-camera", { scale: 4, duration: 0.06, ease: "power2.in" }, outro.dive)
         .to([".scroll-world-sparkle", ".arisma-logo-risma", ".arisma-logo-didacticos"], { autoAlpha: 0, duration: 0.03 }, outro.dive + 0.02)
-        .to(media, { autoAlpha: 0, duration: 0.04, ease: "power1.in" }, outro.dive + 0.02)
+        .to(canvas, { autoAlpha: 0, duration: 0.04, ease: "power1.in" }, outro.dive + 0.02)
         .to(".arisma-logo", { scale: 20, duration: 1 - outro.dive - 0.08, ease: "power2.in" }, outro.dive + 0.06)
         .to(".scroll-world-cover", { autoAlpha: 1, duration: 0.02 }, 0.97)
         .set(".scroll-world-camera", { autoAlpha: 0 }, 0.995)
     }, section)
 
     const onResize = () => sequence?.resize()
-    if (useFrames) {
-      sequence = playFrames(canvas, {
-        url: showcaseFrames.url, count: showcaseFrames.count,
-        onReady: () => setStatus("ready"),
-        onFail: () => { ctx.revert(); setStatus("static") },
-      })
-      window.addEventListener("resize", onResize)
-    }
-
-    // Phones: the video, read into memory as a Blob so seeking never waits on the network. `response.blob()` needs the
-    // browser's blob storage, which refuses a video this size on a device short of disk space ("Failed to fetch"), so
-    // the bytes are wrapped here; a second try skips the browser cache (it can hold a broken copy), and if both fail the
-    // video streams from its address, which scrubs less smoothly but still tells the story.
-    const src = portrait ? showcaseVideo.portraitSrc : showcaseVideo.mobileSrc
-    const fetchBlob = (cache?: RequestCache) => fetch(src, { signal: controller.signal, cache })
-      .then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.arrayBuffer() })
-      .then((bytes) => new Blob([bytes], { type: "video/mp4" }))
-    const show = (url: string) => {
-      video.addEventListener("loadeddata", () => { setStatus("ready"); seeking = false; seek() }, { once: true })
-      video.preload = "auto"
-      video.src = url
-    }
-    const onError = () => { ctx.revert(); setStatus("static") }
-    if (!useFrames) {
-      video.addEventListener("error", onError, { once: true })
-      fetchBlob()
-        .catch((error: unknown) => { if ((error as Error).name === "AbortError") throw error; return fetchBlob("no-store") })
-        .then((blob) => { objectUrl = URL.createObjectURL(blob); show(objectUrl) })
-        .catch((error: unknown) => { if ((error as Error).name !== "AbortError") show(src) })
-    }
+    sequence = playFrames(canvas, {
+      url: set.url, count: set.count,
+      // phones have less memory: fewer decoded images around the position
+      keep: phone ? { behind: 6, ahead: 14 } : undefined,
+      onReady: () => setStatus("ready"),
+      onFail: () => { ctx.revert(); setStatus("static") },
+    })
+    window.addEventListener("resize", onResize)
 
     return () => {
-      controller.abort()
-      if (frame) cancelAnimationFrame(frame)
       if (report) window.clearInterval(report)
       ctx.revert()
-      video.removeEventListener("seeked", onSeeked)
-      video.removeEventListener("error", onError)
       window.removeEventListener("resize", onResize)
       sequence?.destroy()
-      if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
   }, [])
 
@@ -172,8 +94,7 @@ export function ScrollWorld({ proof }: { proof?: string }) {
     <section ref={sectionRef} className={`scroll-world ${isStatic ? "is-static" : ""}`} aria-label="Historia de los juguetes Arisma">
       <div className="scroll-world-stage">
         <div className="scroll-world-camera">
-        <video ref={videoRef} className="scroll-world-video" muted playsInline preload="none" aria-hidden="true" tabIndex={-1} />
-        <canvas ref={canvasRef} className="scroll-world-video" aria-hidden="true" hidden />
+        <canvas ref={canvasRef} className="scroll-world-video" aria-hidden="true" />
         {!isStatic && (
           <div className="scroll-world-outro">
             <div className="scroll-world-logo-wrap">
