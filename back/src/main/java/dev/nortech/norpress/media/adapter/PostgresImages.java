@@ -30,6 +30,9 @@ public class PostgresImages implements ImageRepository {
     /** Two steps so the unique (product, position) and single-primary indexes never see a transient duplicate. */
     public void saveOrder(UUID productId, Gallery gallery) {
         Jdbc.with(db,c -> {
+            // every change of the gallery (upload, main photo, order, delete) passes here: the product counts as changed so
+            // the store's search, which only reads products changed since its last pass, picks up the new cover
+            Jdbc.update(c,"UPDATE product SET updated_at=now() WHERE id=?",productId);
             Jdbc.update(c,"UPDATE product_image SET is_primary=false,position=-1000-position WHERE product_id=?",productId);
             if(gallery.order().isEmpty()) return 0;
             var ids=c.createArrayOf("uuid",gallery.order().toArray());

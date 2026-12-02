@@ -19,6 +19,11 @@ public class PostgresHistoricalImages implements HistoricalImages.Repository {
     }
     /** Only a photo that still has no file of its own gets this one; its original address stays for reference. */
     public boolean attach(UUID imageId, String objectKey, String contentType, int byteSize) {
-        return Jdbc.with(db, c -> Jdbc.update(c, "UPDATE product_image SET object_key=?,content_type=?,byte_size=? WHERE id=? AND object_key IS NULL", objectKey, contentType, byteSize, imageId)) == 1;
+        return Jdbc.with(db, c -> {
+            int changed = Jdbc.update(c, "UPDATE product_image SET object_key=?,content_type=?,byte_size=? WHERE id=? AND object_key IS NULL", objectKey, contentType, byteSize, imageId);
+            // the product counts as changed, so the store's search picks up the photo's new address on its next pass
+            if (changed == 1) Jdbc.update(c, "UPDATE product SET updated_at=now() WHERE id=(SELECT product_id FROM product_image WHERE id=?)", imageId);
+            return changed;
+        }) == 1;
     }
 }
