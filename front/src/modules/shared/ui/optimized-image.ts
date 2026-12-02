@@ -7,6 +7,9 @@ import { getImageProps } from "next/image"
 const OPTIMIZED_HOSTS = new Set(["arisma.com.co"])
 
 const optimizable = (src: string) => {
+  // the panel's own files need the administrator's session: the optimizer fetches them without it and gets refused, so
+  // the browser asks for them directly (with the session)
+  if (src.startsWith("/api/arisma-admin/")) return false
   if (src.startsWith("/") && !src.startsWith("//")) return !src.endsWith(".svg") && !src.endsWith(".gif")
   try {
     const url = new URL(src)
