@@ -79,23 +79,39 @@ export function ScrollWorld({ proof }: { proof?: string }) {
     const download = (cache?: RequestCache) => fetch(src, { signal: controller.signal, cache })
       .then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.arrayBuffer() })
       .then((bytes) => new Blob([bytes], { type: "video/mp4" }))
-    const play = (url: string) => {
-      video.addEventListener("loadeddata", () => { setStatus("ready"); seek() }, { once: true })
-      video.addEventListener("error", () => { ctx.revert(); setStatus("static") }, { once: true })
+    // The story starts at once, streamed from its address while it arrives (it scrubs a little less smoothly then), so
+    // nobody waits on the still image for a big file. Meanwhile the whole file is read into memory and, once it is there,
+    // the video switches to it and scrubbing becomes instant. Only a video that cannot load either way leaves the still image.
+    let streamFailed = false, memoryFailed = false
+    const show = (url: string) => {
+      // a pending seek dies with the old source: the new one starts clean and jumps to where the scroll is
+      video.addEventListener("loadeddata", () => { setStatus("ready"); seeking = false; seek() }, { once: true })
       video.preload = "auto"
       video.src = url
     }
-    // A second try skips the browser cache (it can hold a broken copy); if both fail the video streams from its address,
-    // which scrubs less smoothly but still tells the story. Only a video that cannot load at all leaves the still image.
+    const giveUp = () => { ctx.revert(); setStatus("static") }
+    const onError = () => {
+      if (objectUrl && video.src === objectUrl) { giveUp(); return }
+      streamFailed = true
+      if (memoryFailed) giveUp()
+    }
+    video.addEventListener("error", onError)
+    show(src)
+    // A second try skips the browser cache (it can hold a broken copy); if both fail, the streamed video stays.
     download()
       .catch((error: unknown) => { if ((error as Error).name === "AbortError") throw error; return download("no-store") })
-      .then((blob) => { objectUrl = URL.createObjectURL(blob); play(objectUrl) })
-      .catch((error: unknown) => { if ((error as Error).name !== "AbortError") play(src) })
+      .then((blob) => { objectUrl = URL.createObjectURL(blob); show(objectUrl) })
+      .catch((error: unknown) => {
+        if ((error as Error).name === "AbortError") return
+        memoryFailed = true
+        if (streamFailed) giveUp()
+      })
 
     return () => {
       controller.abort()
       ctx.revert()
       video.removeEventListener("seeked", onSeeked)
+      video.removeEventListener("error", onError)
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
   }, [])
