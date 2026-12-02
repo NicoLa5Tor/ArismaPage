@@ -10,7 +10,8 @@ class HistoricalImageServiceTest {
     static final byte[] JPEG = {(byte) 255, (byte) 216, (byte) 255, 0, 1};
 
     static class Repo implements HistoricalImages.Repository {
-        final Map<UUID, HistoricalImages.Pending> pending = new LinkedHashMap<>(); final Map<UUID, String> attached = new HashMap<>();
+        // photos are brought several at a time: the fake must take writes from several threads
+        final Map<UUID, HistoricalImages.Pending> pending = java.util.Collections.synchronizedMap(new LinkedHashMap<>()); final Map<UUID, String> attached = new java.util.concurrent.ConcurrentHashMap<>();
         public int count() { return pending.size(); }
         public List<HistoricalImages.Pending> all() { return List.copyOf(pending.values()); }
         public boolean attach(UUID imageId, String key, String type, int size) { if (pending.remove(imageId) == null) return false; attached.put(imageId, key + "|" + type + "|" + size); return true; }

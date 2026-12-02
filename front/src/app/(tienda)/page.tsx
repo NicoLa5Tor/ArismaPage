@@ -7,6 +7,7 @@ import { httpStoreProfile } from "../../modules/shared/adapters/http-store-profi
 import { robotsFor, type StoreProfile } from "../../modules/shared/domain/store-profile"
 import { StorefrontHome } from "../../modules/storefront/ui/storefront-home"
 import { showcaseFrames } from "../../modules/storefront/domain/showcase"
+import { assetUrl } from "../../modules/shared/domain/asset-url"
 
 const description = "Rompecabezas, títeres, juegos de mesa y kits de robótica para familias y colegios. Cotiza por WhatsApp y recibe en toda Colombia."
 
@@ -17,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description,
     robots: robotsFor(await httpStoreProfile.load(), { index: true, follow: true }),
     alternates: { canonical: "/" },
-    openGraph: { title: "Arisma | Juguetes educativos y material didáctico en Colombia", description, locale: "es_CO", type: "website", images: ["/scroll-world/historia-poster.jpg"] },
+    openGraph: { title: "Arisma | Juguetes educativos y material didáctico en Colombia", description, locale: "es_CO", type: "website", images: [assetUrl("/scroll-world/historia-poster.jpg")] },
   }
 }
 

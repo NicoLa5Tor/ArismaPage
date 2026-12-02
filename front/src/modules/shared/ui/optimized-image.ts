@@ -1,4 +1,5 @@
 import { getImageProps } from "next/image"
+import { assetUrl } from "../domain/asset-url"
 
 // Photos go through Next.js' image optimizer: it answers WebP at the width the screen needs and keeps it cached, so a
 // 500 KB PNG from the catalog arrives as a few KB. Same <img> element, so layouts, refs and onError stay as they were.
@@ -22,6 +23,8 @@ const optimizable = (src: string) => {
  * it is ever drawn, in CSS pixels, so the list of candidates stops there.
  */
 export function optimized(src: string, { sizes, width, quality = 90 }: { sizes: string; width: number; quality?: number }): { src: string; srcSet?: string; sizes?: string } {
+  // the store's own files go with their version, so they can be cached a year (domain/asset-url.ts)
+  src = assetUrl(src)
   if (!src || !optimizable(src)) return { src }
   const { props } = getImageProps({ src, alt: "", width, height: width, sizes, quality })
   return { src: props.src, srcSet: props.srcSet, sizes: props.sizes }

@@ -7,6 +7,7 @@ import { ArrowDown, CircleNotch, SealCheck, Sparkle } from "@phosphor-icons/reac
 import { finale, heroUntil, outro, showcaseFrames, showcaseStops, showcaseVideo } from "../domain/showcase"
 import { type FrameSequence, playFrames } from "./frame-sequence"
 import { ArismaLogo } from "./arisma-logo"
+import { assetUrl } from "../../shared/domain/asset-url"
 
 type Status = "loading" | "ready" | "static"
 
@@ -18,6 +19,12 @@ const sparkles = [
 // Scroll drives one GSAP timeline: the pre-rendered story, then the Arisma logo, then a dive into the logo that hands
 // over to the next (brand pink) section. The story is drawn from numbered images on a canvas (frame-sequence.ts), one
 // set per kind of screen, which never waits on a video decoder. `?diagnostico` shows how this device keeps up.
+// the still shown until the story is ready (storefront.css), with its version so it can be cached a year
+const posters = {
+  "--poster": `url("${assetUrl("/scroll-world/historia-poster.webp")}")`,
+  "--poster-vertical": `url("${assetUrl("/scroll-world/historia-vertical-poster.webp")}")`,
+} as React.CSSProperties
+
 export function ScrollWorld({ proof }: { proof?: string }) {
   const sectionRef = useRef<HTMLElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -91,7 +98,7 @@ export function ScrollWorld({ proof }: { proof?: string }) {
   const isStatic = status === "static"
 
   return (
-    <section ref={sectionRef} className={`scroll-world ${isStatic ? "is-static" : ""}`} aria-label="Historia de los juguetes Arisma">
+    <section ref={sectionRef} className={`scroll-world ${isStatic ? "is-static" : ""}`} style={posters} aria-label="Historia de los juguetes Arisma">
       <div className="scroll-world-stage">
         <div className="scroll-world-camera">
         <canvas ref={canvasRef} className="scroll-world-video" aria-hidden="true" />
@@ -125,7 +132,7 @@ export function ScrollWorld({ proof }: { proof?: string }) {
             <div className="scroll-world-fade">
               {showcaseStops.map((stop, index) => (
                 <article key={stop.id} className={`scroll-world-stop ${index % 2 ? "is-right" : ""}`} data-visible={time >= stop.from && time < stop.to} aria-hidden={!(time >= stop.from && time < stop.to)}>
-                  <img src={stop.image} alt={stop.imageAlt} loading="lazy" />
+                  <img src={assetUrl(stop.image)} alt={stop.imageAlt} loading="lazy" />
                   <div>
                     <p className="eyebrow">{stop.chapter}</p>
                     <h2>{stop.name}</h2>

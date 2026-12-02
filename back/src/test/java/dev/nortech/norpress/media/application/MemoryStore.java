@@ -8,7 +8,7 @@ import java.util.*;
 
 /** An object storage in memory, for tests. `refuseDelete` plays a bucket lock; `broken` plays wrong keys. */
 public class MemoryStore implements ObjectStore {
-    public final Map<String, StoredObject> files = new TreeMap<>();
+    public final Map<String, StoredObject> files = java.util.Collections.synchronizedSortedMap(new TreeMap<>());
     public final Set<String> refuseDelete = new HashSet<>();
     public boolean broken;
 

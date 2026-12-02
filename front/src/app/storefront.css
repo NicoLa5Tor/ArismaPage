@@ -22,9 +22,9 @@
   .scroll-world-diagnosis { @apply fixed right-2 top-2 z-50 rounded-lg bg-black/80 px-3 py-2 font-mono text-xs text-white; }
   /* The still shown until the video plays is chosen by CSS with the same rule the video uses (scroll-world.tsx), so a
      phone held upright never flashes the wide desktop frame first. */
-  .scroll-world-video { background: url('/scroll-world/historia-poster.webp') center / cover no-repeat; }
+  .scroll-world-video { background: var(--poster) center / cover no-repeat; }
   @media (orientation: portrait) and (max-width: 768px) {
-    .scroll-world-video { background-image: url('/scroll-world/historia-vertical-poster.webp'); }
+    .scroll-world-video { background-image: var(--poster-vertical); }
   }
 
   .scroll-world-hero { @apply absolute left-4 right-4 top-24 z-10 flex max-w-lg flex-col gap-4 rounded-3xl bg-white/90 p-8 backdrop-blur sm:left-8 sm:top-1/2 sm:-translate-y-1/2 sm:p-12; transition: opacity 600ms var(--ease-out), translate 600ms var(--ease-out); }

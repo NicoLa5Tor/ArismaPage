@@ -16,9 +16,12 @@ public class PublicCatalogBookResource {
     @GET @Path("/{slug}") public Response view(@PathParam("slug") String slug) { return fresh(catalogs.published(slug)); }
 
     @GET @Path("/{slug}/pdf") @Produces("application/pdf")
-    public Response pdf(@PathParam("slug") String slug) {
+    public Response pdf(@PathParam("slug") String slug, @jakarta.ws.rs.QueryParam("v") String version) {
         var file = catalogs.pdf(slug);
-        return Response.ok(file.bytes(), "application/pdf").header("Content-Disposition", "inline; filename=\"" + slug + ".pdf\"").header("Cache-Control", "public, max-age=86400").build();
+        // the store always asks with ?v= (the catalog's last change): a new PDF gets a new address, so that one is kept a
+        // year; a link shared without it is checked again every day
+        var cache = version == null || version.isBlank() ? "public, max-age=86400" : "public, max-age=31536000, immutable";
+        return Response.ok(file.bytes(), "application/pdf").header("Content-Disposition", "inline; filename=\"" + slug + ".pdf\"").header("Cache-Control", cache).build();
     }
 
     @GET @Path("/{slug}/cover") @Produces({"image/jpeg", "image/png", "image/webp"})
