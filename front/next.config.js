@@ -12,7 +12,15 @@ module.exports = {
   // match OPTIMIZED_HOSTS in that file.
   // the store's error pages run in a sandboxed frame (modules/shared/ui/error-frame.tsx): its fonts load from another origin
   async headers() {
-    return [{ source: "/_next/static/media/:path*", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }] }]
+    // The hero's images and videos carry their version in the address (?v=…, raised whenever the file changes), so
+    // browsers and Cloudflare keep them a year: someone coming back does not download the story again. Files without a
+    // version (posters, product cut-outs) keep the default.
+    const yearLong = [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }]
+    return [
+      { source: "/_next/static/media/:path*", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }] },
+      { source: "/scroll-world/cuadros/:path*", headers: yearLong },
+      { source: "/scroll-world/:file(.+\\.mp4)", headers: yearLong },
+    ]
   },
   images: {
     formats: ["image/webp"],
