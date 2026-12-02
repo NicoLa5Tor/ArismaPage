@@ -1,7 +1,6 @@
 package dev.nortech.norpress.fulfillment.adapter;
 import dev.nortech.norpress.fulfillment.application.TrackingPorts.*;
 import dev.nortech.norpress.fulfillment.domain.TrackingEvent;
-import dev.nortech.norpress.fulfillment.domain.TrackingPlan;
 import dev.nortech.norpress.fulfillment.domain.TrackingStage;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -19,19 +18,16 @@ import java.util.*;
 
 /**
  * 17TRACK tracking API v2.2. Registering a number spends one unit of the 17TRACK account; asking about a registered
- * number again does not. The key (NORPRESS_TRACKING_KEY) and the store's plan (NORPRESS_TRACKING_PLAN: free or plus) live
- * in the server's environment, never in the database or the panel.
+ * number again does not. The key is the store's own (saved sealed from the panel), or the server's (NORPRESS_TRACKING_KEY).
  */
 @ApplicationScoped
-public class SeventeenTrack implements TrackingProvider, TrackingAccount {
+public class SeventeenTrack implements TrackingProvider {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
     static final int QUOTA_EXHAUSTED = -18019908, ALREADY_REGISTERED = -18019901;
     @ConfigProperty(name = "norpress.tracking.key") Optional<String> key;
-    @ConfigProperty(name = "norpress.tracking.plan", defaultValue = "free") String plan;
     @ConfigProperty(name = "norpress.tracking.url", defaultValue = "https://api.17track.net/track/v2.2") String base;
 
-    public TrackingPlan plan() { return TrackingPlan.parse(plan); }
     @jakarta.inject.Inject dev.nortech.norpress.settings.application.StoreSettingsService settings;
 
     /** The key in use: the one saved in the panel, else the server's (NORPRESS_TRACKING_KEY). */

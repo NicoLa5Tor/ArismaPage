@@ -13,8 +13,8 @@ import java.util.logging.Logger;
 
 /**
  * Follows carrier shipments by asking the tracking provider, so the team and the shopper see each step without
- * opening the carrier's page. The administrator turns it on; the plan caps how many shipments start being followed
- * each calendar month (Bogotá time). When the carrier confirms the delivery, the shipment and the order close by
+ * opening the carrier's page. The administrator turns it on; how many guides can be followed is up to the store's own
+ * 17TRACK account (each number registered spends one of its units), not a limit of the store. When the carrier confirms the delivery, the shipment and the order close by
  * themselves. Network calls run outside transactions: every write here is a short statement of its own.
  */
 @ApplicationScoped
@@ -29,12 +29,11 @@ public class TrackingService {
      * keySource: "panel" (saved by the store), "servidor" or null. account: what 17TRACK reports right now (null when
      * there is no key or it did not answer, with the reason in accountError).
      */
-    public record Status(boolean enabled, boolean ready, TrackingPlan plan, TrackingQuota quota, String month, String keySource, ProviderAccount account, String accountError) {}
+    public record Status(boolean enabled, boolean ready, int used, String month, String keySource, ProviderAccount account, String accountError) {}
 
     @Inject FulfillmentPorts.CarrierCatalog carriers;
     @Inject ShipmentFeed feed;
     @Inject TrackingProvider provider;
-    @Inject TrackingAccount account;
     @Inject TrackingRepository tracking;
     @Inject StoreSettingsService settings;
     @Inject FulfillmentService fulfillment;
@@ -47,7 +46,7 @@ public class TrackingService {
             try { live = provider.account(); }
             catch (RuntimeException e) { problem = e.getMessage() == null ? "17TRACK no respondió" : e.getMessage(); }
         }
-        return new Status(settings.tracking().enabled(), provider.configured(), account.plan(), quota(), YearMonth.now(clock.withZone(BOGOTA)).toString(), provider.keySource(), live, problem);
+        return new Status(settings.tracking().enabled(), provider.configured(), usedThisMonth(), YearMonth.now(clock.withZone(BOGOTA)).toString(), provider.keySource(), live, problem);
     }
 
     /** The store's own 17TRACK key: 17TRACK must accept it before it is saved (sealed, never shown again). */
@@ -66,31 +65,28 @@ public class TrackingService {
         settings.save(new TrackingSettings(on), actor);
         return status();
     }
-    TrackingQuota quota() {
+    /** Guides started this calendar month (Bogotá time), for the panel to show. */
+    int usedThisMonth() {
         var start = YearMonth.now(clock.withZone(BOGOTA)).atDay(1).atStartOfDay(BOGOTA).toInstant();
-        return new TrackingQuota(account.plan(), tracking.registeredSince(start));
+        return tracking.registeredSince(start);
     }
 
-    /** The periodic job: start following new shipments within the month's quota, then look again at those on their way. */
+    /** The periodic job: start following new shipments, then look again at those on their way. */
     public void sync() {
         if (!settings.tracking().enabled() || !provider.configured()) return;
         tracking.finishClosed();
-        var quota = quota();
-        if (!quota.exhausted()) start(tracking.pending(Math.min(BATCH, quota.remaining())));
+        start(tracking.pending(BATCH));
         List<Followed> due;
         int rounds = 0;
         while (rounds++ < 25 && !(due = tracking.due(EVERY, BATCH)).isEmpty()) if (!look(due)) break;
     }
 
-    /** "Update now" from the order: starts following it if needed (and the quota allows), then asks the carrier. */
+    /** "Update now" from the order: starts following it if needed, then asks the carrier. */
     public void refresh(UUID orderId) {
         if (!settings.tracking().enabled()) throw new IllegalArgumentException("El seguimiento automático está apagado. Actívalo en Ajustes, pestaña Envíos");
         if (!provider.configured()) throw new IllegalArgumentException("El servidor aún no tiene la llave del servicio de seguimiento");
         var pending = tracking.pendingFor(orderId);
-        if (pending.isPresent()) {
-            if (quota().exhausted()) throw new IllegalArgumentException("Ya se usaron los " + account.plan().monthlyShipments + " envíos con seguimiento de este mes. Amplía el plan para seguir más");
-            start(List.of(pending.get()));
-        }
+        pending.ifPresent(p -> start(List.of(p)));
         var followed = tracking.followed(orderId).orElseThrow(() -> new NotFound("Este envío no tiene una guía en seguimiento"));
         if (!look(List.of(followed))) throw new IllegalStateException("El servicio de seguimiento no respondió. Inténtalo en unos minutos");
     }

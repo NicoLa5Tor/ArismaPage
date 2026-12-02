@@ -99,7 +99,6 @@ function TrackingSettingsForm({ initial }: { initial: TrackingStatus }) {
   }
   const account = status.account
   const accountShare = account && account.total > 0 ? Math.min(100, Math.round((account.used / account.total) * 100)) : 0
-  const share = status.limit === 0 ? 0 : Math.min(100, Math.round((status.used / status.limit) * 100))
   const month = new Intl.DateTimeFormat("es-CO", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${status.month}-15T00:00:00Z`))
   return <div className="mt-4 grid gap-4">
     {error && <p role="alert" className="glass-alert">{error}</p>}
@@ -133,10 +132,7 @@ function TrackingSettingsForm({ initial }: { initial: TrackingStatus }) {
       <WebhookAddress url={status.webhookUrl} reachable={status.webhookReachable} />
     </section>
     <Switch title="Seguir las guías automáticamente" hint="Al despachar con transportadora, la guía se consulta cada pocas horas. Cuando la transportadora confirma la entrega, el pedido se marca entregado solo." checked={status.enabled} disabled={busy || !status.ready} onChange={v => void toggle(v)} />
-    <div className="glass-meter" aria-label="Uso del mes">
-      <div><span>Plan {status.planLabel}</span><i role="progressbar" aria-valuemin={0} aria-valuemax={status.limit} aria-valuenow={status.used} aria-label={`${status.used} de ${status.limit} envíos`}><b style={{ width: `${share}%` }} /></i><span>{status.used} de {status.limit}</span></div>
-    </div>
-    <p className="text-xs text-stone-500">Envíos con seguimiento en {month}: cada guía cuenta una sola vez. Quedan {status.remaining}. Cuando se acaban, los pedidos siguen mostrando la guía y el enlace a la transportadora.</p>
-    {status.plan === "free" && <p className="text-sm">El plan Gratis incluye 10 envíos al mes. El plan Plus, de 5 USD al mes, sube a 50. Para activarlo, escríbele a quien administra tu tienda.</p>}
+    <p className="text-sm">Guías con seguimiento empezadas en {month}: <strong>{status.used.toLocaleString("es-CO")}</strong>.</p>
+    <p className="text-xs text-stone-500">No hay límite de la tienda: cada guía gasta una unidad de tu cuenta de 17TRACK, y solo esa cuenta pone el tope. Si se queda sin unidades, las guías esperan y se empiezan a seguir solas cuando recargues; mientras tanto, el cliente ve la guía y el enlace a la transportadora.</p>
   </div>
 }

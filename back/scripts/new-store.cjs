@@ -73,7 +73,6 @@ async function create() {
     // its own key: credentials saved in one store cannot be opened with another's
     `NORPRESS_SECRETS_KEY=${crypto.randomBytes(32).toString('base64')}`,
     `NORPRESS_PUBLIC_URL=http://${slug}.localhost:${frontPort}`,
-    `NORPRESS_TRACKING_PLAN=free`,
     `SEARCH_PORT=${searchPort}`,
     `FRONT_PORT=${frontPort}`,
     '',

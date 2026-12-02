@@ -9,17 +9,17 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import java.util.UUID;
 
-/** Automatic tracking: the administrator's switch, the plan and this month's use. */
+/** Automatic tracking: the administrator's switch, the 17TRACK account and the guides started this month. */
 @Path("/api/admin/tracking") @Produces(MediaType.APPLICATION_JSON) @Consumes(MediaType.APPLICATION_JSON)
 public class AdminTrackingResource {
     @Inject TrackingService tracking;
     @Context ContainerRequestContext context;
 
     /**
-     * ready: there is a key (the store's or the server's). limit and used count this month's shipments of the store's
-     * plan; account is the 17TRACK account as its API reports it now (null with accountError when it did not answer).
+     * ready: there is a key (the store's or the server's). used: guides started this month (each spends one unit of the
+     * store's 17TRACK account); account is the 17TRACK account as its API reports it now (null with accountError when it did not answer).
      */
-    public record View(boolean enabled, boolean ready, String plan, String planLabel, int limit, int used, int remaining, String month,
+    public record View(boolean enabled, boolean ready, int used, String month,
                        String keySource, dev.nortech.norpress.fulfillment.application.TrackingPorts.ProviderAccount account, String accountError,
                        String webhookUrl, boolean webhookReachable) {}
 
@@ -29,7 +29,7 @@ public class AdminTrackingResource {
 
     View of(TrackingService.Status s) {
         String webhook = site.replaceAll("/+$", "") + WEBHOOK_PATH;
-        return new View(s.enabled(), s.ready(), s.plan().db(), s.plan().label, s.quota().limit(), s.quota().used(), s.quota().remaining(), s.month(),
+        return new View(s.enabled(), s.ready(), s.used(), s.month(),
             s.keySource(), s.account(), s.accountError(), webhook, reachable(webhook));
     }
     /** 17TRACK can only reach an https address on the internet, never this machine. */

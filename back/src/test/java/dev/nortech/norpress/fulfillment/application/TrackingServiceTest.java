@@ -9,7 +9,7 @@ import java.util.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** Automatic tracking with in-memory adapters: the switch, the monthly quota and closing on delivery. */
+/** Automatic tracking with in-memory adapters: the switch, the 17TRACK account and closing on delivery. */
 class TrackingServiceTest {
     static class Settings extends StoreSettingsService {
         boolean enabled = true;
@@ -20,7 +20,7 @@ class TrackingServiceTest {
         @Override public void saveTrackingKey(String key, UUID actor) { savedKey = key; }
     }
     static class Provider implements TrackingProvider {
-        boolean configured = true, down = false; final Set<String> invalid = new HashSet<>(); final List<String> registered = new ArrayList<>();
+        boolean configured = true, down = false, exhausted = false; final Set<String> invalid = new HashSet<>(); final List<String> registered = new ArrayList<>();
         final Map<String, Report> reports = new HashMap<>();
         public boolean configured() { return configured; }
         public ProviderAccount account() { if (down) throw new IllegalStateException("caído"); return new ProviderAccount(200, 3, 197, 1, 0); }
@@ -28,7 +28,7 @@ class TrackingServiceTest {
         public String keySource() { return configured ? "panel" : null; }
         public List<Registration> register(List<Parcel> parcels) {
             if (down) throw new IllegalStateException("caído");
-            return parcels.stream().map(p -> { if (invalid.contains(p.number())) return new Registration(p.number(), false, "formato", false); registered.add(p.number() + "@" + p.carrierKey()); return new Registration(p.number(), true, null, false); }).toList();
+            return parcels.stream().map(p -> { if (exhausted) return new Registration(p.number(), false, "sin cupo", true); if (invalid.contains(p.number())) return new Registration(p.number(), false, "formato", false); registered.add(p.number() + "@" + p.carrierKey()); return new Registration(p.number(), true, null, false); }).toList();
         }
         public List<Report> fetch(List<Parcel> parcels) { if (down) throw new IllegalStateException("caído"); return parcels.stream().map(p -> reports.get(p.number())).filter(Objects::nonNull).toList(); }
     }
@@ -59,10 +59,10 @@ class TrackingServiceTest {
     static class Delivered extends FulfillmentService { final List<UUID> orders = new ArrayList<>(); @Override public void moveAlone(UUID orderId, FulfillmentStatus next, String note, UUID actor) { orders.add(orderId); } }
 
     final TestCarriers.Catalog catalog = new TestCarriers.Catalog(); final TestCarriers.Feed feed = new TestCarriers.Feed();
-    Settings settings; Provider provider; Repo repo; Delivered fulfillment; Alerts alerts; TrackingService service; TrackingPlan plan = TrackingPlan.FREE;
+    Settings settings; Provider provider; Repo repo; Delivered fulfillment; Alerts alerts; TrackingService service;
     @BeforeEach void setUp() {
         settings = new Settings(); provider = new Provider(); repo = new Repo(); fulfillment = new Delivered(); alerts = new Alerts();
-        service = new TrackingService(); service.settings = settings; service.provider = provider; service.tracking = repo; service.fulfillment = fulfillment; service.carriers = catalog; service.feed = feed; service.account = () -> plan; service.alerts = alerts;
+        service = new TrackingService(); service.settings = settings; service.provider = provider; service.tracking = repo; service.fulfillment = fulfillment; service.carriers = catalog; service.feed = feed; service.alerts = alerts;
         service.clock = Clock.fixed(Instant.parse("2026-11-13T15:00:00Z"), ZoneOffset.UTC);
     }
     Pending ship(String carrier, String number) { var p = new Pending(UUID.randomUUID(), UUID.randomUUID(), carrier, number); repo.waiting.add(p); return p; }
@@ -82,24 +82,25 @@ class TrackingServiceTest {
         ship("INTER RAPIDISIMO", "240041234567"); ship("Transportes Juan", "999"); ship("Domina", "2104567890"); ship("Servientrega", "2109876543");
         service.sync();
         assertEquals(List.of("240041234567@100491", "2109876543@100495"), provider.registered, "carriers 17TRACK does not follow are not registered");
-        assertEquals(2, repo.counted, "nor do they spend the month's quota");
+        assertEquals(2, repo.counted, "nor do they spend the 17TRACK account");
     }
-    @Test void freePlanStopsAtTenAMonth() {
-        repo.countedBefore = 8;
-        for (int i = 0; i < 5; i++) ship("Coordinadora", "1000" + i);
+    @Test void theStoreHasNoMonthlyLimit() {
+        repo.countedBefore = 300;
+        for (int i = 0; i < 25; i++) ship("Coordinadora", "1000" + i);
         service.sync();
-        assertEquals(2, provider.registered.size());
-        assertEquals(0, service.status().quota().remaining());
-        var left = repo.pending(99).getFirst();
-        var e = assertThrows(IllegalArgumentException.class, () -> service.refresh(left.orderId()));
-        assertTrue(e.getMessage().contains("10"));
+        assertEquals(25, provider.registered.size(), "only the store's 17TRACK account limits it");
+        assertEquals(325, service.status().used(), "the panel still shows the guides started this month");
     }
-    @Test void plusPlanAllowsFifty() {
-        plan = TrackingPlan.PLUS; repo.countedBefore = 10;
-        for (int i = 0; i < 5; i++) ship("TCC", "2000" + i);
+    @Test void whenThe17trackAccountRunsOutTheGuidesWaitForIt() {
+        provider.exhausted = true;
+        var p = ship("TCC", "20001");
         service.sync();
-        assertEquals(5, provider.registered.size());
-        assertEquals(35, service.status().quota().remaining());
+        assertTrue(provider.registered.isEmpty());
+        assertFalse(repo.rejected.containsKey(p.shipmentId()), "not rejected: it is tried again");
+        assertEquals(1, repo.pending(99).size());
+        provider.exhausted = false;   // the store topped up its 17TRACK account
+        service.sync();
+        assertEquals(List.of("20001@101181"), provider.registered);
     }
     @Test void rejectedNumbersAreNotRetried() {
         var p = ship("Envía", "abc"); provider.invalid.add("abc");

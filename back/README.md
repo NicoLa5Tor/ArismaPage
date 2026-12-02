@@ -80,9 +80,10 @@ correo de despacho lleva ese enlace. El administrador lo activa en **Tienda, Env
 
 - `NORPRESS_TRACKING_KEY`: la *Security Key* de 17TRACK (en `.env`; `start-local.ps1` la pasa). Sin ella el
   interruptor queda deshabilitado y el cliente solo ve la guía y el enlace.
-- `NORPRESS_TRACKING_PLAN`: `free` (10 envíos al mes, por defecto) o `plus` (50 al mes, el plan de 5 USD). Se cambia
-  en el servidor cuando la tienda paga; el panel solo muestra el plan y el uso del mes (hora de Bogotá).
-- Cada guía cuenta una vez, al empezar a seguirse. Las guías rechazadas (formato, transportadora) no cuentan.
+- La tienda no tiene límite mensual propio: cuántas guías se siguen lo decide la cuenta de 17TRACK de cada tienda.
+  Cada guía gasta una unidad de esa cuenta al empezar a seguirse; consultarla después no gasta. Si la cuenta se queda
+  sin unidades, las guías esperan y se registran solas cuando la tienda recarga. El panel muestra el saldo de la cuenta
+  y cuántas guías se empezaron en el mes (hora de Bogotá).
 
 Prueba con un 17TRACK simulado (arranca el backend con `NORPRESS_TRACKING_KEY=smoke` y
 `NORPRESS_TRACKING_URL=http://127.0.0.1:9099`):

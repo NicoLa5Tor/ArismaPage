@@ -1,6 +1,6 @@
 // End-to-end check of automatic shipment tracking against a running local backend, with a fake 17TRACK served
 // here on port 9099. Start the backend with NORPRESS_TRACKING_KEY=smoke and NORPRESS_TRACKING_URL=http://127.0.0.1:9099
-// (and NORPRESS_TRACKING_PLAN unset: free plan). It uses a temporary admin and order, and puts back what it touched.
+// It uses a temporary admin and order, and puts back what it touched.
 //   DATABASE_URL=postgres://... node scripts/tracking-smoke-test.cjs
 const { Client } = require('pg')
 const crypto = require('node:crypto')
@@ -53,7 +53,7 @@ async function main() {
   ok(login.status === 200, 'el admin entra')
   ok((await call('PUT', '/admin/tracking', { ...A, body: { enabled: false } })).json.enabled === false, 'el seguimiento arranca apagado')
   const status = await call('GET', '/admin/tracking', A)
-  ok(status.json.ready && status.json.plan === 'free' && status.json.limit === 10, 'el servidor tiene la llave y el plan gratis da 10 envíos al mes')
+  ok(status.json.ready && typeof status.json.used === 'number', 'el servidor tiene la llave y el panel muestra las guías del mes')
 
   // a paid order shipped with Inter Rapidísimo
   await call('PUT', '/admin/settings/payments/manual/live', { ...A, body: { config: { instructions: 'Transfiere a la cuenta que te enviamos.' }, secrets: {} } })

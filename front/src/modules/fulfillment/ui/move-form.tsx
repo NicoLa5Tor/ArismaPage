@@ -35,11 +35,11 @@ function CarrierFields({ d, setD, tried, current }: { d: MoveDetails; setD: (fn:
 
   const other = d.carrierCode === OTHER
   const chosen = carriers?.find(c => c.code === d.carrierCode) ?? null
-  const trackingOn = Boolean(tracking?.enabled && tracking.ready && tracking.remaining > 0)
+  const trackingOn = Boolean(tracking?.enabled && tracking.ready)
   // 17TRACK only follows the carriers of the list that have its code (it does not follow Domina, for one)
   const carrierFollowed = Boolean(chosen?.trackingKey)
   const canFollow = trackingOn && carrierFollowed
-  const followWhy = !tracking ? "" : chosen && !carrierFollowed ? `17TRACK no sigue guías de ${chosen.name}: el cliente recibe el enlace de su página.` : other ? "Solo se siguen las transportadoras de la lista que 17TRACK atiende." : !tracking.ready ? "El servidor aún no tiene la llave de 17TRACK." : !tracking.enabled ? "El seguimiento automático está apagado (Tienda → Envíos)." : tracking.remaining <= 0 ? `Ya se usaron los ${tracking.limit} envíos con seguimiento de este mes.` : `Quedan ${tracking.remaining} de ${tracking.limit} este mes.`
+  const followWhy = !tracking ? "" : chosen && !carrierFollowed ? `17TRACK no sigue guías de ${chosen.name}: el cliente recibe el enlace de su página.` : other ? "Solo se siguen las transportadoras de la lista que 17TRACK atiende." : !tracking.ready ? "El servidor aún no tiene la llave de 17TRACK." : !tracking.enabled ? "El seguimiento automático está apagado (Tienda → Envíos)." : tracking.account && tracking.account.remaining <= 0 ? "Tu cuenta de 17TRACK no tiene guías disponibles: esta guía se empezará a seguir cuando la recargues." : tracking.account ? `Quedan ${tracking.account.remaining.toLocaleString("es-CO")} guías en tu cuenta de 17TRACK.` : ""
   const follow = canFollow && d.follow !== false
   const number = normalizeNumber(d.trackingCode ?? "")
   const numberProblem = numberError(d.trackingCode ?? "")

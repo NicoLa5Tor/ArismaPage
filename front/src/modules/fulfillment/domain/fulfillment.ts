@@ -36,14 +36,14 @@ export function missing(next: DeliveryStatus, method: DeliveryMethod, d: MoveDet
 
 /** Automatic tracking of one carrier shipment. state "rejected" carries the reason in error. */
 export type ShipmentTracking = { state: "following" | "rejected" | "finished"; stage: TrackingStage | null; stageLabel: string | null; error: string | null; checkedAt: string | null; changedAt: string | null; events: TrackingEvent[] }
-/** The store's switch, its plan and this month's use (limit shipments a month, Bogotá time). ready: the server has the provider's key. */
+/** The store's switch and the guides started this month (Bogotá time); the limit is the store's own 17TRACK account. ready: there is a key. */
 /** The 17TRACK account as its API reports it now: numbers it can still register. dailyLimit 0 means no daily limit. */
 export type ProviderAccount = { total: number; used: number; remaining: number; usedToday: number; dailyLimit: number }
 /**
  * keySource: where the 17TRACK key comes from ("panel": saved by the store; "servidor": the server's), null without one.
  * account: what 17TRACK reports right now; null with accountError when it did not answer.
  */
-export type TrackingStatus = { enabled: boolean; ready: boolean; plan: "free" | "plus"; planLabel: string; limit: number; used: number; remaining: number; month: string
+export type TrackingStatus = { enabled: boolean; ready: boolean; used: number; month: string
   keySource: "panel" | "servidor" | null; account: ProviderAccount | null; accountError: string | null
   /** Address to paste in 17TRACK → Webhook; webhookReachable is false while the store is not on a public https address. */
   webhookUrl: string; webhookReachable: boolean }

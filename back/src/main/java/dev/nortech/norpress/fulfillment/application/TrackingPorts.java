@@ -1,6 +1,5 @@
 package dev.nortech.norpress.fulfillment.application;
 import dev.nortech.norpress.fulfillment.domain.TrackingEvent;
-import dev.nortech.norpress.fulfillment.domain.TrackingPlan;
 import dev.nortech.norpress.fulfillment.domain.TrackingStage;
 import java.time.Duration;
 import java.time.Instant;
@@ -35,8 +34,6 @@ public final class TrackingPorts {
         /** Where the key in use comes from: "panel" (saved by the store), "servidor" (environment) or null (none). */
         String keySource();
     }
-    /** The plan this store paid for; set on the server, not from the panel. */
-    public interface TrackingAccount { TrackingPlan plan(); }
 
     /** A shipment on its way whose number is not followed yet (or whose number was corrected). */
     public record Pending(UUID shipmentId, UUID orderId, String carrier, String number) {}
