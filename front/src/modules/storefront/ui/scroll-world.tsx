@@ -73,46 +73,45 @@ export function ScrollWorld({ proof }: { proof?: string }) {
     // Phones held upright get the native 9:16 story; small landscape screens get a light 540p encode of the 16:9 one.
     // Every version is all keyframes, so scrubbing stays instant.
     const portrait = window.matchMedia("(orientation: portrait) and (max-width: 768px)").matches
-    const src = portrait ? showcaseVideo.portraitSrc : window.matchMedia("(max-width: 768px)").matches ? showcaseVideo.mobileSrc : showcaseVideo.src
+    const small = window.matchMedia("(max-width: 768px)").matches
+    const src = portrait ? showcaseVideo.portraitSrc : small ? showcaseVideo.mobileSrc : showcaseVideo.src
+    // The big screen's HD story is heavy: a light copy (360p, a few MB) goes first so the story moves within seconds,
+    // and the HD one replaces it once it is in memory. Scrubbing always runs from memory: a video still streaming stalls
+    // on every jump to a part not downloaded yet.
+    const light = portrait || small ? null : showcaseVideo.lightSrc
     // The bytes are read into memory and wrapped as a Blob here: `response.blob()` needs the browser's blob storage,
     // which refuses a video this size on a device short of disk space (Chrome then reports "Failed to fetch").
-    const download = (cache?: RequestCache) => fetch(src, { signal: controller.signal, cache })
+    const fetchBlob = (url: string, cache?: RequestCache) => fetch(url, { signal: controller.signal, cache })
       .then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.arrayBuffer() })
       .then((bytes) => new Blob([bytes], { type: "video/mp4" }))
-    // The story starts at once, streamed from its address while it arrives (it scrubs a little less smoothly then), so
-    // nobody waits on the still image for a big file. Meanwhile the whole file is read into memory and, once it is there,
-    // the video switches to it and scrubbing becomes instant. Only a video that cannot load either way leaves the still image.
-    let streamFailed = false, memoryFailed = false
+    // A second try skips the browser cache (it can hold a broken copy).
+    const download = (url: string) => fetchBlob(url).catch((error: unknown) => { if ((error as Error).name === "AbortError") throw error; return fetchBlob(url, "no-store") })
+    const urls: string[] = []
+    let shown = false
     const show = (url: string) => {
       // a pending seek dies with the old source: the new one starts clean and jumps to where the scroll is
       video.addEventListener("loadeddata", () => { setStatus("ready"); seeking = false; seek() }, { once: true })
       video.preload = "auto"
       video.src = url
+      shown = true
     }
-    const giveUp = () => { ctx.revert(); setStatus("static") }
-    const onError = () => {
-      if (objectUrl && video.src === objectUrl) { giveUp(); return }
-      streamFailed = true
-      if (memoryFailed) giveUp()
-    }
+    const showBlob = (blob: Blob) => { const url = URL.createObjectURL(blob); urls.push(url); objectUrl = url; show(url) }
+    const onError = () => { if (video.src === objectUrl && urls.length < 2) { ctx.revert(); setStatus("static") } }
     video.addEventListener("error", onError)
-    show(src)
-    // A second try skips the browser cache (it can hold a broken copy); if both fail, the streamed video stays.
-    download()
-      .catch((error: unknown) => { if ((error as Error).name === "AbortError") throw error; return download("no-store") })
-      .then((blob) => { objectUrl = URL.createObjectURL(blob); show(objectUrl) })
-      .catch((error: unknown) => {
-        if ((error as Error).name === "AbortError") return
-        memoryFailed = true
-        if (streamFailed) giveUp()
-      })
+    const aborted = (error: unknown) => (error as Error).name === "AbortError"
+    const lightFirst = light ? download(light).then(showBlob).catch((error: unknown) => { if (aborted(error)) throw error }) : Promise.resolve()
+    lightFirst
+      .then(() => download(src))
+      .then(showBlob)
+      // without the HD copy the light one stays; with neither, the video streams from its address as a last resort
+      .catch((error: unknown) => { if (!aborted(error) && !shown) show(src) })
 
     return () => {
       controller.abort()
       ctx.revert()
       video.removeEventListener("seeked", onSeeked)
       video.removeEventListener("error", onError)
-      if (objectUrl) URL.revokeObjectURL(objectUrl)
+      urls.forEach((url) => URL.revokeObjectURL(url))
     }
   }, [])
 
