@@ -90,7 +90,8 @@
   @media (width < 40rem) {
     .scroll-world { height: 600vh; }
     .scroll-world-hero { top: 4.5rem; bottom: calc(1rem + var(--bar, 0px)); gap: 0.5rem; padding: 0 0.25rem; border-radius: 0; background: transparent; }
-    .scroll-world:not(.is-static) .scroll-world-hero { @apply backdrop-blur-none; }
+    /* the solid card of big screens (rule above) does not apply here: on phones the headline sits on the picture */
+    .scroll-world:not(.is-static) .scroll-world-hero { @apply backdrop-blur-none; background: transparent; }
     .scroll-world.is-static .scroll-world-hero { @apply bottom-auto rounded-3xl bg-white/90 p-5; }
     .scroll-world-hero .eyebrow { display: none; }
     .scroll-world-hero h1 { @apply text-3xl; text-wrap: balance; text-shadow: 0 1px 12px rgb(255 255 255 / 0.9); }
