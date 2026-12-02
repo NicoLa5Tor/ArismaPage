@@ -10,7 +10,11 @@ export interface ShowcaseStop {
   to: number
 }
 
-export const showcaseVideo = { src: "/scroll-world/historia-desktop.mp4?v=10", lightSrc: "/scroll-world/historia-desktop-ligero.mp4?v=1", mobileSrc: "/scroll-world/historia-movil.mp4?v=3", portraitSrc: "/scroll-world/historia-vertical.mp4?v=6", duration: 23.04 }
+// Big screens draw the story from numbered images (001.webp…553.webp, 1920×1080, 24 per second of story); phones play
+// a video. `frames.url(i)` is image i, 0 based.
+export const showcaseFrames = { count: 553, url: (index: number) => `/scroll-world/cuadros/${String(index + 1).padStart(3, "0")}.webp?v=1` }
+
+export const showcaseVideo = { mobileSrc: "/scroll-world/historia-movil.mp4?v=3", portraitSrc: "/scroll-world/historia-vertical.mp4?v=6", duration: 23.04 }
 
 export const heroUntil = 1.2
 

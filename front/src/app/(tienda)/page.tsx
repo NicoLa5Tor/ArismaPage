@@ -6,6 +6,7 @@ import { faqsFor, store } from "../../modules/storefront/domain/home"
 import { httpStoreProfile } from "../../modules/shared/adapters/http-store-profile"
 import { robotsFor, type StoreProfile } from "../../modules/shared/domain/store-profile"
 import { StorefrontHome } from "../../modules/storefront/ui/storefront-home"
+import { showcaseFrames } from "../../modules/storefront/domain/showcase"
 
 const description = "Rompecabezas, títeres, juegos de mesa y kits de robótica para familias y colegios. Cotiza por WhatsApp y recibe en toda Colombia."
 
@@ -52,6 +53,12 @@ export default async function Home() {
   }
   return (
     <>
+      {/* On big screens the story is drawn from numbered images: the first ones it asks for (first, last, and 1 in 64)
+          start downloading from the HTML itself, before the page's code runs, so the hero moves sooner. frame-sequence.ts
+          asks for the same addresses and gets these downloads. Phones (a video) do not download them. */}
+      {[0, showcaseFrames.count - 1, 64, 128, 192, 256, 320, 384, 448, 512].map((index) => (
+        <link key={index} rel="preload" href={showcaseFrames.url(index)} as="fetch" crossOrigin="anonymous" media="(min-width: 769px)" />
+      ))}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData(profile)).replace(/</g, "\\u003c") }} />
       <StorefrontHome categories={categories} favorites={favorites} ranked={ranked} productCount={highlights?.productCount ?? 0} />
     </>
